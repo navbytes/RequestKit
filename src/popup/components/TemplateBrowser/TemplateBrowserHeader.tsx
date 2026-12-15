@@ -1,4 +1,5 @@
-import { Icon } from '@/shared/components/Icon';
+import { X } from 'lucide-preact';
+
 import { useI18n } from '@/shared/hooks/useI18n';
 
 interface TemplateBrowserHeaderProps {
@@ -14,10 +15,13 @@ export function TemplateBrowserHeader({ onClose }: TemplateBrowserHeaderProps) {
         {t('template_browser_title')}
       </h2>
       <button
+        type="button"
         onClick={onClose}
-        className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+        className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-600 dark:text-gray-400"
+        aria-label={t('common_close')}
+        title={t('common_close')}
       >
-        <Icon name="close" className="w-5 h-5" />
+        <X className="w-5 h-5" />
       </button>
     </div>
   );

@@ -4,7 +4,7 @@
     "description": "The name of the extension"
   },
   "extensionDescription": {
-    "message": "Advanced Chrome extension for injecting custom headers with powerful Variable System, pattern matching, and testing tools",
+    "message": "Inject, override, or remove request headers with wildcard patterns and profiles. Free forever — no account, no ads, no telemetry.",
     "description": "Description of the extension"
   },
   "app_version": {

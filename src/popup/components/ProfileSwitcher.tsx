@@ -153,6 +153,7 @@ export function ProfileSwitcher({
 
           <div className="relative">
             <select
+              aria-label={t('ui_label_profile')}
               value={currentActiveProfile}
               onChange={e =>
                 switchProfile((e.target as HTMLSelectElement).value)
@@ -213,14 +214,14 @@ export function ProfileSwitcher({
 
         {/* Profile info */}
         {activeProfile?.description && !isUnassignedView && (
-          <div className="mt-1 text-gray-400 dark:text-gray-500">
+          <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
             {activeProfile.description}
           </div>
         )}
 
         {/* Unassigned view description */}
         {isUnassignedView && (
-          <div className="mt-1 text-gray-400 dark:text-gray-500">
+          <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
             {t('ui_description_unassigned_rules')}
           </div>
         )}

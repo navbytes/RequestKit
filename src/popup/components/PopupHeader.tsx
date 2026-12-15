@@ -1,10 +1,11 @@
-import { Moon, Settings } from 'lucide-preact';
+import { Moon, Settings, Sun } from 'lucide-preact';
 
 import { useI18n } from '@/shared/hooks/useI18n';
 
 interface PopupHeaderProps {
   enabled: boolean;
   activeRulesCount: number;
+  currentTheme?: 'light' | 'dark';
   onOpenOptions: () => void;
   onToggleTheme?: () => void;
 }
@@ -12,6 +13,7 @@ interface PopupHeaderProps {
 export function PopupHeader({
   enabled,
   activeRulesCount,
+  currentTheme = 'light',
   onOpenOptions,
   onToggleTheme,
 }: Readonly<PopupHeaderProps>) {
@@ -47,7 +49,11 @@ export function PopupHeader({
               title={t('popup_toggle_theme')}
               aria-label={t('popup_toggle_theme')}
             >
-              <Moon className="w-5 h-5" />
+              {currentTheme === 'dark' ? (
+                <Sun className="w-5 h-5" />
+              ) : (
+                <Moon className="w-5 h-5" />
+              )}
             </button>
           )}
 

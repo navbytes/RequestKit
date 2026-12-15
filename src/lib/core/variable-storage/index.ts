@@ -89,6 +89,7 @@ export type { StorageStatistics } from './queries/storageStats';
  * Provides high-level operations that combine multiple modules
  * for common use cases and complex workflows.
  */
+import { getAppVersion } from '@/config/constants';
 import type { Variable } from '@/shared/types/variables';
 
 import { installDefaultVariables } from './management/defaultVariables';
@@ -623,7 +624,7 @@ export async function exportAllData(): Promise<{
         usage,
         metadata: {
           exportDate: new Date().toISOString(),
-          version: '1.0.0',
+          version: getAppVersion(),
           totalVariables,
         },
       },
@@ -669,7 +670,7 @@ export async function getSystemInfo(): Promise<{
     ]);
 
     return {
-      version: '1.0.0',
+      version: getAppVersion(),
       modules: [
         'storageUtils',
         'globalOperations',

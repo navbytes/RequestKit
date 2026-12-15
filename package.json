@@ -5,10 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:ui": "vite --config vite.dev.config.ts",
     "build": "tsc && vite build && npm run post-build",
-    "build:dev": "vite build --config vite.dev.config.ts",
-    "post-build": "cp manifest.json dist/ && cp rules.json dist/ && cp -r src/assets dist/ && mkdir -p dist/src/shared && cp src/shared/theme-init.js dist/src/shared/ && cp -r _locales dist/",
+    "post-build": "cp manifest.json dist/ && cp -r src/assets dist/ && mkdir -p dist/src/shared && cp src/shared/theme-init.js dist/src/shared/ && cp -r _locales dist/",
     "build:extension": "npm run build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
@@ -23,13 +21,14 @@
     "validate-messages": "node scripts/validate-messages.js",
     "check-missing-keys": "node scripts/check-missing-keys.js",
     "perf:popup": "node scripts/perf-popup-open.mjs",
+    "e2e:smoke": "node scripts/e2e-smoke.mjs",
+    "e2e:incognito": "node scripts/e2e-incognito.mjs",
     "lefthook:install": "lefthook install",
     "lefthook:uninstall": "lefthook uninstall",
     "hooks:skip": "echo 'Use LEFTHOOK=0 or --no-verify to skip hooks in emergency'",
     "prepare": "lefthook install"
   },
   "dependencies": {
-    "@preact/signals": "^1.2.2",
     "date-fns": "^4.4.0",
     "debug": "^4.4.3",
     "preact": "^10.29.2",

@@ -20,7 +20,7 @@ export function PopupApp() {
   const [showTemplateBrowser, setShowTemplateBrowser] = useState(false);
 
   const { state, setState } = usePopupState();
-  const { handleToggleTheme } = useThemeManager();
+  const { currentTheme, handleToggleTheme } = useThemeManager();
 
   const {
     loadInitialData,
@@ -90,6 +90,7 @@ export function PopupApp() {
       <PopupHeader
         enabled={state.enabled}
         activeRulesCount={state.activeRulesCount}
+        currentTheme={currentTheme}
         onOpenOptions={openOptionsPage}
         onToggleTheme={handleToggleTheme}
       />

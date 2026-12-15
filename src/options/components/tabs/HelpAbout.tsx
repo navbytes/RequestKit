@@ -1,8 +1,11 @@
+import { getAppVersion } from '@/config/constants';
 import { Icon } from '@/shared/components/Icon';
 import { TabDescription } from '@/shared/components/TabDescription';
 import { ThemeIcon } from '@/shared/components/ThemeIcon';
 
 export function HelpAbout() {
+  const version = getAppVersion();
+
   return (
     <div className="p-6">
       <TabDescription
@@ -41,7 +44,9 @@ export function HelpAbout() {
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                 RequestKit
               </h3>
-              <p className="text-gray-600 dark:text-gray-400">Version 1.0.0</p>
+              <p className="text-gray-600 dark:text-gray-400">
+                Version {version}
+              </p>
             </div>
           </div>
           <p className="text-gray-700 dark:text-gray-300 mb-4">

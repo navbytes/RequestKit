@@ -6,13 +6,7 @@ import { defineConfig } from 'vite';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
-  plugins: [
-    // webExtension({
-    //     manifest: generateManifest,
-    //     watchFilePaths: ['package.json', 'manifest.json'],
-    //     browser: 'chrome',
-    // }),
-  ],
+  plugins: [],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -55,6 +49,6 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
   optimizeDeps: {
-    include: ['preact', '@preact/signals', 'date-fns', 'zod'],
+    include: ['preact', 'date-fns', 'zod'],
   },
 });

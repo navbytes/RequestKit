@@ -2,7 +2,11 @@
  * DevTools-related message handler
  */
 
-import { DEFAULT_SETTINGS, STORAGE_KEYS } from '@/config/constants';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  getAppVersion,
+} from '@/config/constants';
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
@@ -569,7 +573,7 @@ export class DevToolsHandler {
         version: '1.2',
         creator: {
           name: 'RequestKit',
-          version: '1.0.0',
+          version: getAppVersion(),
         },
         entries: requests.map(req => ({
           startedDateTime: new Date(req.timestamp).toISOString(),

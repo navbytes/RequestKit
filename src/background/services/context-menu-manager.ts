@@ -90,8 +90,9 @@ export class ContextMenuManager {
         break;
 
       case 'create-rule-for-page':
-        if (tab?.url && onCreateRuleForPage) {
-          await onCreateRuleForPage(tab.url);
+        if (onCreateRuleForPage) {
+          const safeUrl = tab?.incognito ? '' : tab?.url || '';
+          await onCreateRuleForPage(safeUrl);
         }
         break;
     }
@@ -102,11 +103,14 @@ export class ContextMenuManager {
    */
   static async createRuleForPage(url: string): Promise<void> {
     try {
-      // Open options page with pre-filled data
+      // Open options page with pre-filled data (omitting URL for incognito/non-http tabs)
       const optionsUrl = ChromeApiUtils.runtime.getURL(
         'src/options/index.html'
       );
-      const createUrl = `${optionsUrl}?action=create&url=${encodeURIComponent(url)}`;
+      const isWebUrl = Boolean(url && /^https?:\/\//i.test(url));
+      const createUrl = isWebUrl
+        ? `${optionsUrl}?action=create&url=${encodeURIComponent(url)}`
+        : `${optionsUrl}?action=create`;
 
       ChromeApiUtils.tabs.create({ url: createUrl });
     } catch (error) {

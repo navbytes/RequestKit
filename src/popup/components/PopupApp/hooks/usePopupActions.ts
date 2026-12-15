@@ -181,6 +181,18 @@ export function usePopupActions(
 
   const handleDeleteRule = async (ruleId: string) => {
     try {
+      const targetRule = state.rules.find(r => r.id === ruleId);
+      if (state.settings?.security?.requireConfirmation) {
+        const label = targetRule?.name ? `"${targetRule.name}"` : 'this rule';
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.confirm === 'function' &&
+          !window.confirm(`Delete ${label}?`)
+        ) {
+          return;
+        }
+      }
+
       const updatedRules = state.rules.filter(r => r.id !== ruleId);
 
       // Update storage
@@ -277,11 +289,13 @@ export function usePopupActions(
 
   const openAdvancedRuleCreator = () => {
     const optionsUrl = ChromeApiUtils.runtime.getURL('src/options/index.html');
-    const isWebUrl = Boolean(
-      currentTab?.url && /^https?:\/\//i.test(currentTab.url)
+    const isSafeWebUrl = Boolean(
+      !currentTab?.incognito &&
+      currentTab?.url &&
+      /^https?:\/\//i.test(currentTab.url)
     );
     const createUrl =
-      isWebUrl && currentTab?.url
+      isSafeWebUrl && currentTab?.url
         ? `${optionsUrl}?action=create&url=${encodeURIComponent(currentTab.url)}`
         : `${optionsUrl}?action=create`;
     ChromeApiUtils.tabs.create({ url: createUrl });

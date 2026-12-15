@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/config/constants';
+import { STORAGE_KEYS, getAppVersion } from '@/config/constants';
 import {
   convertModHeaderExport,
   isModHeaderExport,
@@ -58,7 +58,7 @@ export function useImportExportOperations(
       });
 
       const exportData: ExportData = {
-        version: '1.0.0',
+        version: getAppVersion(),
         timestamp: new Date().toISOString(),
       };
 
@@ -155,7 +155,7 @@ export function useImportExportOperations(
         exportData.appVersion =
           ((storage as Record<string, unknown>)[
             STORAGE_KEYS.VERSION
-          ] as string) || '1.0.0';
+          ] as string) || getAppVersion();
       }
 
       // Export settings
@@ -479,7 +479,7 @@ export function useImportExportOperations(
       }
 
       const exportData = {
-        version: '1.0.0',
+        version: getAppVersion(),
         timestamp: new Date().toISOString(),
         [type]: data,
       };

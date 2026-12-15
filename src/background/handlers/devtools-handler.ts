@@ -147,8 +147,7 @@ export class DevToolsHandler {
     const rulesList = Object.values(rulesRecord);
 
     const storedProfiles = storageData[STORAGE_KEYS.PROFILES] as
-      | Record<string, Profile>
-      | undefined;
+      Record<string, Profile> | undefined;
     const profilesRecord =
       storedProfiles && Object.keys(storedProfiles).length > 0
         ? storedProfiles

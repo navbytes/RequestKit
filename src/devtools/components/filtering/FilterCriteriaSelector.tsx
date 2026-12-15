@@ -117,8 +117,7 @@ export function FilterCriteriaSelector({
     } else {
       onChange({
         statusRanges: undefined as
-          | Array<{ min: number; max: number }>
-          | undefined,
+          Array<{ min: number; max: number }> | undefined,
       });
     }
   };

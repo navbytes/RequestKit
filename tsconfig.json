@@ -31,13 +31,12 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     /* Path Mapping */
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@/types/*": ["src/shared/types/*"],
-      "@/utils/*": ["src/shared/utils/*"],
-      "@/shared/*": ["src/shared/*"],
-      "@/config/*": ["src/config/*"]
+      "@/*": ["./src/*"],
+      "@/types/*": ["./src/shared/types/*"],
+      "@/utils/*": ["./src/shared/utils/*"],
+      "@/shared/*": ["./src/shared/*"],
+      "@/config/*": ["./src/config/*"]
     },
     /* Chrome Extension Types */
     "types": ["chrome", "node", "vite/client"]

@@ -3,7 +3,7 @@
  * Configures testing environment for Chrome extension testing
  */
 
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { vi, beforeEach, afterEach } from 'vitest';
 
 // Chrome API Mock Setup

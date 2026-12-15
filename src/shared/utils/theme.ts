@@ -12,10 +12,11 @@ export class ThemeManager {
   private static instance: ThemeManager;
   private currentTheme: Theme = 'system';
   private mediaQuery: MediaQueryList;
+  private initPromise: Promise<void>;
 
   private constructor() {
     this.mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    this.init();
+    this.initPromise = this.init();
   }
 
   public static getInstance(): ThemeManager {
@@ -25,13 +26,17 @@ export class ThemeManager {
     return ThemeManager.instance;
   }
 
-  private init(): void {
-    // Load saved theme preference
-    this.loadThemePreference().then(() => {
-      // Apply initial theme after loading preference
-      this.applyTheme();
-    });
+  private normalizeTheme(value: unknown): Theme | undefined {
+    if (value === 'light' || value === 'dark' || value === 'system') {
+      return value;
+    }
+    if (value === 'auto') {
+      return 'system';
+    }
+    return undefined;
+  }
 
+  private init(): Promise<void> {
     // Listen for system theme changes
     this.mediaQuery.addEventListener(
       'change',
@@ -40,31 +45,35 @@ export class ThemeManager {
 
     // Apply initial theme immediately (will use default 'system')
     this.applyTheme();
+
+    // Load saved theme preference and re-apply once loaded
+    return this.loadThemePreference().then(() => {
+      this.applyTheme();
+    });
+  }
+
+  public async waitForInit(): Promise<void> {
+    await this.initPromise;
   }
 
   private async loadThemePreference(): Promise<void> {
     try {
-      // First try to load from the old 'theme' key for backward compatibility
-      const themeResult = await ChromeApiUtils.storage.sync.get(['theme']);
-      // Then try to load from settings
-      const settingsResult = await ChromeApiUtils.storage.sync.get([
+      // Load both settings and legacy direct theme key in a single storage read
+      const result = (await ChromeApiUtils.storage.get([
+        'theme',
         'settings',
-      ]);
+      ])) as Record<string, unknown>;
 
-      // Use theme from settings if available, otherwise fall back to direct theme key
       interface SettingsWithTheme {
         ui?: {
-          theme?: Theme;
+          theme?: string;
         };
       }
 
-      const themeFromSettings = (
-        (settingsResult as Record<string, unknown>)
-          .settings as SettingsWithTheme
-      )?.ui?.theme;
-      const directTheme = (themeResult as Record<string, unknown>).theme as
-        | Theme
-        | undefined;
+      const themeFromSettings = this.normalizeTheme(
+        (result.settings as SettingsWithTheme | undefined)?.ui?.theme
+      );
+      const directTheme = this.normalizeTheme(result.theme);
 
       this.currentTheme = themeFromSettings || directTheme || 'system';
     } catch (error) {
@@ -110,12 +119,10 @@ export class ThemeManager {
 
     try {
       // Save theme in both locations for compatibility
-      await ChromeApiUtils.storage.sync.set({ theme });
+      await ChromeApiUtils.storage.set({ theme });
 
       // Also update the theme in settings if settings exist
-      const settingsResult = await ChromeApiUtils.storage.sync.get([
-        'settings',
-      ]);
+      const settingsResult = await ChromeApiUtils.storage.get(['settings']);
       if ((settingsResult as Record<string, unknown>).settings) {
         interface SettingsWithUI {
           ui?: {
@@ -134,7 +141,7 @@ export class ThemeManager {
             theme: theme === 'system' ? 'auto' : theme, // Convert system back to auto for settings
           },
         };
-        await ChromeApiUtils.storage.sync.set({ settings: updatedSettings });
+        await ChromeApiUtils.storage.set({ settings: updatedSettings });
       }
     } catch (error) {
       logger.warn('Failed to save theme preference:', error);

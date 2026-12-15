@@ -85,21 +85,57 @@ export function useRegexSearch({
     null
   );
   const [history, setHistory] = useState<string[]>([]);
+  const [isIncognito, setIsIncognito] = useState<boolean>(
+    () =>
+      typeof chrome !== 'undefined' &&
+      Boolean(chrome.extension?.inIncognitoContext)
+  );
   const [debounceTimer, setDebounceTimer] = useState<ReturnType<
     typeof setTimeout
   > | null>(null);
 
-  // Load history from localStorage on mount
+  // Detect incognito inspected tab and load history from localStorage only for regular tabs
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('requestkit-regex-history');
-      if (stored) {
-        const parsedHistory = JSON.parse(stored);
-        setHistory(parsedHistory.slice(0, 10)); // Keep only last 10
+    let cancelled = false;
+
+    const init = async () => {
+      let incognito =
+        typeof chrome !== 'undefined' &&
+        Boolean(chrome.extension?.inIncognitoContext);
+
+      if (!incognito && typeof chrome !== 'undefined') {
+        const tabId = chrome.devtools?.inspectedWindow?.tabId;
+        if (typeof tabId === 'number' && chrome.tabs?.get) {
+          try {
+            const tab = await chrome.tabs.get(tabId);
+            if (tab?.incognito) {
+              incognito = true;
+            }
+          } catch {
+            // Ignore tab lookup errors
+          }
+        }
       }
-    } catch (error) {
-      logger.warn('Failed to load regex history:', error);
-    }
+
+      if (cancelled) return;
+      setIsIncognito(incognito);
+      if (incognito) return;
+
+      try {
+        const stored = localStorage.getItem('requestkit-regex-history');
+        if (stored) {
+          const parsedHistory = JSON.parse(stored);
+          setHistory(parsedHistory.slice(0, 10)); // Keep only last 10
+        }
+      } catch (error) {
+        logger.warn('Failed to load regex history:', error);
+      }
+    };
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Validate regex pattern
@@ -184,39 +220,45 @@ export function useRegexSearch({
     setRegexPattern(null);
   }, []);
 
-  // Add pattern to history
-  const addToHistory = useCallback((patternToAdd: string) => {
-    if (!patternToAdd || patternToAdd.trim() === '') return;
+  // Add pattern to history (in-memory only when inspecting an incognito tab)
+  const addToHistory = useCallback(
+    (patternToAdd: string) => {
+      if (!patternToAdd || patternToAdd.trim() === '') return;
 
-    setHistory(prev => {
-      const newHistory = [
-        patternToAdd,
-        ...prev.filter(p => p !== patternToAdd),
-      ].slice(0, 10);
+      setHistory(prev => {
+        const newHistory = [
+          patternToAdd,
+          ...prev.filter(p => p !== patternToAdd),
+        ].slice(0, 10);
 
-      // Persist to localStorage
-      try {
-        localStorage.setItem(
-          'requestkit-regex-history',
-          JSON.stringify(newHistory)
-        );
-      } catch (error) {
-        logger.warn('Failed to save regex history:', error);
-      }
+        if (!isIncognito) {
+          try {
+            localStorage.setItem(
+              'requestkit-regex-history',
+              JSON.stringify(newHistory)
+            );
+          } catch (error) {
+            logger.warn('Failed to save regex history:', error);
+          }
+        }
 
-      return newHistory;
-    });
-  }, []);
+        return newHistory;
+      });
+    },
+    [isIncognito]
+  );
 
   // Clear history
   const clearHistory = useCallback(() => {
     setHistory([]);
-    try {
-      localStorage.removeItem('requestkit-regex-history');
-    } catch (error) {
-      logger.warn('Failed to clear regex history:', error);
+    if (!isIncognito) {
+      try {
+        localStorage.removeItem('requestkit-regex-history');
+      } catch (error) {
+        logger.warn('Failed to clear regex history:', error);
+      }
     }
-  }, []);
+  }, [isIncognito]);
 
   // Apply suggestion
   const applySuggestion = useCallback(

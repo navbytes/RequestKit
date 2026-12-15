@@ -104,14 +104,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Unit tests with coverage
+      - name: Unit tests with coverage (includes strict locale parity)
         run: npx vitest run --coverage
 
       - name: Validate locale messages
         run: npm run validate-messages
-
-      - name: Check for missing localization keys
-        run: npm run check-missing-keys
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
@@ -153,24 +150,34 @@ jobs:
           [ -f dist/_locales/en/messages.json ] \
             || { echo "default locale messages missing from dist"; exit 1; }
 
-      - name: Enforce bundle size budget
+      - name: Enforce bundle size budget & dist hygiene
         run: |
-          # Hard-fail on any single JS bundle over 1MB — well under store
-          # limits, and a regression signal long before users feel it.
-          oversized=$(find dist -name '*.js' -size +1M)
+          # Hard-fail on any single JS chunk over 350KB (current largest is ~215KB)
+          oversized=$(find dist -name '*.js' -size +350k)
           if [ -n "$oversized" ]; then
-            echo "JS bundles over the 1MB budget:"
+            echo "JS bundles over the 350KB budget:"
             ls -lh $oversized
+            exit 1
+          fi
+          # Ensure no source maps or Vite metadata leaked into dist/
+          maps=$(find dist -name '*.map')
+          if [ -n "$maps" ]; then
+            echo "Unexpected source maps found in dist/:"
+            echo "$maps"
+            exit 1
+          fi
+          if [ -d dist/.vite ]; then
+            echo "Unexpected dist/.vite directory found in production build"
             exit 1
           fi
 
       - name: Package store zip
         run: |
           cd dist
-          zip -qr ../requestkit.zip . -x '*.map' -x '*.DS_Store'
+          zip -qr ../requestkit.zip . -x '*.map' -x '*.DS_Store' -x '.vite/*'
           cd ..
-          if unzip -l requestkit.zip | grep -q '\.map$'; then
-            echo "source maps must not ship in the store zip"
+          if unzip -l requestkit.zip | grep -qE '(\.map$|\.vite/)'; then
+            echo "source maps or .vite metadata must not ship in the store zip"
             exit 1
           fi
           size=$(stat -c%s requestkit.zip)
@@ -186,38 +193,6 @@ jobs:
           name: requestkit-extension
           path: requestkit.zip
           retention-days: 7
-
-  sonarcloud:
-    name: SonarCloud
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Forked PRs have no access to SONAR_TOKEN.
-    if: ((github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && ((github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false))) && needs.changes.outputs.relevant == 'true'
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests with coverage
-        run: npx vitest run --coverage
-
-      - name: SonarCloud scan
-        uses: SonarSource/sonarcloud-github-action@ba3875ecf642b2129de2b589510c81a8b53dbf4e # master
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   required:
     name: Required CI

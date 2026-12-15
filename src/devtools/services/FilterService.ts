@@ -41,6 +41,7 @@ export class FilterService {
   }
 
   constructor() {
+    this.detectIncognitoTab();
     this.initializeDefaultPresets();
   }
 
@@ -605,7 +606,46 @@ export class FilterService {
     ];
   }
 
+  private isIncognito = false;
+
+  public setIncognitoMode(incognito: boolean): void {
+    this.isIncognito = incognito;
+  }
+
+  private detectIncognitoTab(): void {
+    try {
+      if (typeof chrome !== 'undefined') {
+        if (chrome.extension?.inIncognitoContext) {
+          this.isIncognito = true;
+          return;
+        }
+        const tabId = chrome.devtools?.inspectedWindow?.tabId;
+        if (typeof tabId === 'number' && chrome.tabs?.get) {
+          void chrome.tabs
+            .get(tabId)
+            .then(tab => {
+              if (tab?.incognito) {
+                this.isIncognito = true;
+              }
+            })
+            .catch(() => {
+              // Ignore tab lookup failures
+            });
+        }
+      }
+    } catch {
+      // Ignore detection failures outside extension context
+    }
+  }
+
   private persistPresets(): void {
+    if (
+      this.isIncognito ||
+      (typeof chrome !== 'undefined' && chrome.extension?.inIncognitoContext)
+    ) {
+      return;
+    }
+
     try {
       const userPresets = this.presets.filter(p => !p.isDefault);
       localStorage.setItem(
@@ -616,18 +656,10 @@ export class FilterService {
       logger.warn('Failed to persist filter presets:', error);
     }
   }
-
-  // private loadPersistedPresets(): void { // Removed unused method
-  //   try {
-  //     const stored = localStorage.getItem("requestkit-filter-presets");
-  //     if (stored) {
-  //       const userPresets = JSON.parse(stored);
-  //       this.presets.push(...userPresets);
-  //     }
-  //   } catch (error) {
-  //     logger.warn("Failed to load persisted filter presets:", error);
-  //   }
-  // }
 }
 
 export const filterService = FilterService.getInstance();
+// Proactively detect whether DevTools is inspecting an incognito tab
+(
+  filterService as unknown as { detectIncognitoTab?: () => void }
+).detectIncognitoTab?.();

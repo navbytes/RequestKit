@@ -1,7 +1,28 @@
 // Application constants
 
 export const APP_NAME = 'RequestKit';
-export const APP_VERSION = '1.0.0';
+
+const FALLBACK_APP_VERSION = '1.0.2';
+
+export function getAppVersion(): string {
+  try {
+    if (
+      typeof chrome !== 'undefined' &&
+      chrome.runtime &&
+      typeof chrome.runtime.getManifest === 'function'
+    ) {
+      const version = chrome.runtime.getManifest()?.version;
+      if (typeof version === 'string' && version.length > 0) {
+        return version;
+      }
+    }
+  } catch {
+    // Ignore errors in non-extension / test contexts
+  }
+  return FALLBACK_APP_VERSION;
+}
+
+export const APP_VERSION = getAppVersion();
 
 // Storage keys
 export const STORAGE_KEYS = {
@@ -40,7 +61,7 @@ export const DEFAULT_SETTINGS = {
     defaultTab: 'rules',
   },
   performance: {
-    maxRules: 100,
+    maxRules: 5000,
     cacheTimeout: 300000, // 5 minutes
     enableMetrics: true,
   },

@@ -21,7 +21,7 @@ export function useTemplateOperations(
         ? customTemplates.map(t => (t.id === template.id ? template : t))
         : [...customTemplates, template];
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         customTemplates: updatedTemplates,
       });
 
@@ -42,7 +42,7 @@ export function useTemplateOperations(
 
     try {
       const updatedTemplates = customTemplates.filter(t => t.id !== templateId);
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         customTemplates: updatedTemplates,
       });
       onTemplateDelete?.(templateId);

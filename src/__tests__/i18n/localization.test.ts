@@ -3,6 +3,9 @@
  * Tests for i18n functionality and message completeness
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import { LocalizedStrings } from '@/config/localized-constants';
@@ -358,5 +361,75 @@ describe('Performance', () => {
 
     // Should only call Chrome API once (for the initial request)
     expect(mockChrome.i18n.getMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Strict on-disk locale parity tests
+ */
+describe('Locale File Parity', () => {
+  interface LocaleMessageEntry {
+    message: string;
+    description?: string;
+    placeholders?: Record<string, { content: string; example?: string }>;
+  }
+
+  const localesDir = resolve(process.cwd(), '_locales');
+  const localeDirs = readdirSync(localesDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+    .sort();
+
+  const loadLocale = (locale: string): Record<string, LocaleMessageEntry> => {
+    const filePath = join(localesDir, locale, 'messages.json');
+    return JSON.parse(readFileSync(filePath, 'utf8')) as Record<
+      string,
+      LocaleMessageEntry
+    >;
+  };
+
+  const extractPlaceholders = (message: string): string[] => {
+    const matches = message.match(/(\$\d+|\$[A-Z0-9_]+\$|\{[a-zA-Z0-9_]+\})/g);
+    return matches ? [...matches].sort() : [];
+  };
+
+  const english = loadLocale('en');
+  const englishKeys = Object.keys(english).sort();
+
+  test('English default locale exists and satisfies CWS description limit', () => {
+    expect(localeDirs).toContain('en');
+    expect(englishKeys.length).toBeGreaterThan(0);
+
+    const description = english.extensionDescription?.message ?? '';
+    expect(description.length).toBeGreaterThan(0);
+    expect(description.length).toBeLessThanOrEqual(132);
+  });
+
+  test('every locale matches English keys, non-empty messages, and placeholders exactly', () => {
+    for (const locale of localeDirs) {
+      const messages = loadLocale(locale);
+      const keys = Object.keys(messages).sort();
+
+      const missingKeys = englishKeys.filter(key => !(key in messages));
+      const extraKeys = keys.filter(key => !(key in english));
+
+      expect(missingKeys, `Missing keys in locale "${locale}"`).toEqual([]);
+      expect(extraKeys, `Extra keys in locale "${locale}"`).toEqual([]);
+
+      for (const key of englishKeys) {
+        const entry = messages[key];
+        expect(
+          typeof entry?.message === 'string' && entry.message.trim().length > 0,
+          `Empty message for "${locale}.${key}"`
+        ).toBe(true);
+
+        const enPlaceholders = extractPlaceholders(english[key]?.message ?? '');
+        const locPlaceholders = extractPlaceholders(entry?.message ?? '');
+        expect(
+          locPlaceholders,
+          `Placeholder mismatch for "${locale}.${key}"`
+        ).toEqual(enPlaceholders);
+      }
+    }
   });
 });

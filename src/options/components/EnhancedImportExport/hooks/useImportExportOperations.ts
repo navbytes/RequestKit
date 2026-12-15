@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/config/constants';
+import { STORAGE_KEYS, getAppVersion } from '@/config/constants';
 import {
   convertModHeaderExport,
   isModHeaderExport,
@@ -58,7 +58,7 @@ export function useImportExportOperations(
       });
 
       const exportData: ExportData = {
-        version: '1.0.0',
+        version: getAppVersion(),
         timestamp: new Date().toISOString(),
       };
 
@@ -74,7 +74,7 @@ export function useImportExportOperations(
           step: 'Loading templates...',
           progress: 25,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.TEMPLATES,
         ]);
         exportData.templates =
@@ -90,7 +90,7 @@ export function useImportExportOperations(
           step: 'Loading profiles...',
           progress: 35,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.PROFILES,
         ]);
         exportData.profiles =
@@ -106,9 +106,7 @@ export function useImportExportOperations(
           step: 'Loading stats...',
           progress: 45,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
-          STORAGE_KEYS.STATS,
-        ]);
+        const storage = await ChromeApiUtils.storage.get([STORAGE_KEYS.STATS]);
         exportData.stats =
           (storage as Record<string, unknown>)[STORAGE_KEYS.STATS] || {};
       }
@@ -120,7 +118,7 @@ export function useImportExportOperations(
           step: 'Loading profile stats...',
           progress: 55,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.PROFILE_STATS,
         ]);
         exportData.profileStats =
@@ -135,7 +133,7 @@ export function useImportExportOperations(
           step: 'Loading active profile...',
           progress: 65,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.ACTIVE_PROFILE,
         ]);
         exportData.activeProfile =
@@ -151,13 +149,13 @@ export function useImportExportOperations(
           step: 'Loading app version...',
           progress: 70,
         });
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.VERSION,
         ]);
         exportData.appVersion =
           ((storage as Record<string, unknown>)[
             STORAGE_KEYS.VERSION
-          ] as string) || '1.0.0';
+          ] as string) || getAppVersion();
       }
 
       // Export settings
@@ -262,7 +260,7 @@ export function useImportExportOperations(
           {} as Record<string, HeaderRule>
         );
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.RULES]: rulesObject,
         });
         onRulesUpdate(newRules);
@@ -276,7 +274,7 @@ export function useImportExportOperations(
           progress: 50,
         });
 
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.TEMPLATES,
         ]);
         const existingTemplates =
@@ -292,7 +290,7 @@ export function useImportExportOperations(
           ? [...existingTemplates, ...importData.templates]
           : importData.templates;
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.TEMPLATES]: newTemplates,
         });
       }
@@ -305,7 +303,7 @@ export function useImportExportOperations(
           progress: 55,
         });
 
-        const storage = await ChromeApiUtils.storage.sync.get([
+        const storage = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.PROFILES,
         ]);
         const existingProfiles =
@@ -321,7 +319,7 @@ export function useImportExportOperations(
           ? [...existingProfiles, ...importData.profiles]
           : importData.profiles;
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.PROFILES]: newProfiles,
         });
       }
@@ -339,7 +337,7 @@ export function useImportExportOperations(
         );
 
         if (shouldImportStats) {
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.STATS]: importData.stats,
           });
         }
@@ -361,7 +359,7 @@ export function useImportExportOperations(
         );
 
         if (shouldImportProfileStats) {
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.PROFILE_STATS]: importData.profileStats,
           });
         }
@@ -380,7 +378,7 @@ export function useImportExportOperations(
         );
 
         if (shouldImportActiveProfile) {
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.ACTIVE_PROFILE]: importData.activeProfile,
           });
         }
@@ -388,7 +386,7 @@ export function useImportExportOperations(
 
       // Import app version
       if (importData.appVersion) {
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.VERSION]: importData.appVersion,
         });
       }
@@ -406,7 +404,7 @@ export function useImportExportOperations(
         );
 
         if (shouldImportSettings) {
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.SETTINGS]: importData.settings,
           });
           onSettingsUpdate(importData.settings);
@@ -415,7 +413,7 @@ export function useImportExportOperations(
 
       // Update last backup timestamp
       if (importData.lastBackup) {
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.LAST_BACKUP]: importData.lastBackup,
         });
       }
@@ -457,7 +455,7 @@ export function useImportExportOperations(
           filename = 'requestkit-rules';
           break;
         case 'templates': {
-          const storage = await ChromeApiUtils.storage.sync.get([
+          const storage = await ChromeApiUtils.storage.get([
             STORAGE_KEYS.TEMPLATES,
           ]);
           data =
@@ -468,7 +466,7 @@ export function useImportExportOperations(
           break;
         }
         case 'profiles': {
-          const profileStorage = await ChromeApiUtils.storage.sync.get([
+          const profileStorage = await ChromeApiUtils.storage.get([
             STORAGE_KEYS.PROFILES,
           ]);
           data =
@@ -481,7 +479,7 @@ export function useImportExportOperations(
       }
 
       const exportData = {
-        version: '1.0.0',
+        version: getAppVersion(),
         timestamp: new Date().toISOString(),
         [type]: data,
       };

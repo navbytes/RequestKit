@@ -2,9 +2,17 @@
  * DevTools-related message handler
  */
 
-import { STORAGE_KEYS } from '@/config/constants';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  getAppVersion,
+} from '@/config/constants';
+import type { Profile } from '@/shared/types/profiles';
+import type { HeaderRule } from '@/shared/types/rules';
+import type { ExtensionSettings } from '@/shared/types/storage';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
+import { createDefaultProfiles } from '@/shared/utils/default-profiles';
 
 // Get logger for this module
 const logger = loggers.shared;
@@ -42,6 +50,16 @@ interface DevToolsSettings {
   };
 }
 
+interface DevToolsStatusSnapshot {
+  enabled: boolean;
+  activeProfile: string;
+  profiles: Profile[];
+  rules: HeaderRule[];
+  rulesCount: number;
+  activeRulesCount: number;
+  profileRulesCount: number;
+}
+
 export class DevToolsHandler {
   /**
    * Handle DevTools-related messages
@@ -52,6 +70,9 @@ export class DevToolsHandler {
     _sender: chrome.runtime.MessageSender
   ): Promise<unknown> {
     switch (action) {
+      case 'getDevToolsStatus':
+        return await this.handleGetDevToolsStatus();
+
       case 'getNetworkRequests':
         return await this.handleGetNetworkRequests(
           data as {
@@ -101,6 +122,63 @@ export class DevToolsHandler {
       default:
         throw new Error(`Unknown DevTools action: ${action}`);
     }
+  }
+
+  /**
+   * Get extension status, profiles, and rules for the DevTools panel
+   */
+  private static async handleGetDevToolsStatus(): Promise<
+    DevToolsStatusSnapshot & { status: DevToolsStatusSnapshot }
+  > {
+    const storageData = ((await ChromeApiUtils.storage.get([
+      STORAGE_KEYS.SETTINGS,
+      STORAGE_KEYS.RULES,
+      STORAGE_KEYS.PROFILES,
+      STORAGE_KEYS.ACTIVE_PROFILE,
+    ])) || {}) as Record<string, unknown>;
+
+    const settings =
+      (storageData[STORAGE_KEYS.SETTINGS] as Partial<ExtensionSettings>) ||
+      DEFAULT_SETTINGS;
+    const enabled = settings.enabled ?? DEFAULT_SETTINGS.enabled;
+
+    const rulesRecord =
+      (storageData[STORAGE_KEYS.RULES] as Record<string, HeaderRule>) || {};
+    const rulesList = Object.values(rulesRecord);
+
+    const storedProfiles = storageData[STORAGE_KEYS.PROFILES] as
+      | Record<string, Profile>
+      | undefined;
+    const profilesRecord =
+      storedProfiles && Object.keys(storedProfiles).length > 0
+        ? storedProfiles
+        : createDefaultProfiles();
+
+    const activeProfile =
+      typeof storageData[STORAGE_KEYS.ACTIVE_PROFILE] === 'string'
+        ? (storageData[STORAGE_KEYS.ACTIVE_PROFILE] as string)
+        : 'dev-profile';
+
+    const profileRules = rulesList.filter(rule =>
+      activeProfile === 'unassigned'
+        ? !rule.profileId
+        : rule.profileId === activeProfile
+    );
+
+    const status: DevToolsStatusSnapshot = {
+      enabled,
+      activeProfile,
+      profiles: Object.values(profilesRecord),
+      rules: rulesList,
+      rulesCount: rulesList.length,
+      activeRulesCount: profileRules.filter(rule => rule.enabled).length,
+      profileRulesCount: profileRules.length,
+    };
+
+    return {
+      ...status,
+      status,
+    };
   }
 
   /**
@@ -495,7 +573,7 @@ export class DevToolsHandler {
         version: '1.2',
         creator: {
           name: 'RequestKit',
-          version: '1.0.0',
+          version: getAppVersion(),
         },
         entries: requests.map(req => ({
           startedDateTime: new Date(req.timestamp).toISOString(),

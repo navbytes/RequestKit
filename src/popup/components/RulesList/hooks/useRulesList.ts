@@ -1,4 +1,4 @@
-import { matchURLPattern } from '@/lib/core';
+import { matchURLPattern } from '@/lib/core/pattern-matcher';
 import type { HeaderRule } from '@/shared/types/rules';
 
 export function useRulesList(rules: HeaderRule[], currentUrl?: string) {

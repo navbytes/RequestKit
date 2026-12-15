@@ -4,6 +4,7 @@
   "description": "__MSG_extensionDescription__",
   "version": "1.0.2",
   "default_locale": "en",
+  "incognito": "spanning",
   "permissions": [
     "declarativeNetRequest",
     "storage",
@@ -32,14 +33,5 @@
     "32": "assets/icons/icon-32.png",
     "48": "assets/icons/icon-48.png",
     "128": "assets/icons/icon-128.png"
-  },
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "ruleset_1",
-        "enabled": true,
-        "path": "rules.json"
-      }
-    ]
   }
 }

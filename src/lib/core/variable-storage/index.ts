@@ -89,6 +89,7 @@ export type { StorageStatistics } from './queries/storageStats';
  * Provides high-level operations that combine multiple modules
  * for common use cases and complex workflows.
  */
+import { getAppVersion } from '@/config/constants';
 import type { Variable } from '@/shared/types/variables';
 
 import { installDefaultVariables } from './management/defaultVariables';
@@ -337,8 +338,8 @@ export async function performMaintenance(): Promise<{
       const { ChromeApiUtils } = await import('@/shared/utils/chrome-api');
 
       // Get current profiles and rules to check for orphaned references
-      const profilesData = await ChromeApiUtils.storage.sync.get(['profiles']);
-      const rulesData = await ChromeApiUtils.storage.sync.get(['rules']);
+      const profilesData = await ChromeApiUtils.storage.get(['profiles']);
+      const rulesData = await ChromeApiUtils.storage.get(['rules']);
       const existingProfiles = Object.keys(
         (profilesData as Record<string, unknown>).profiles || {}
       );
@@ -434,7 +435,7 @@ export async function performMaintenance(): Promise<{
         await saveGlobalVariables(cleanGlobalVariables);
 
         // Save cleaned profile and rule variables
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           variables: {
             global: Object.fromEntries(
               cleanGlobalVariables.map(v => [v.id, v])
@@ -518,7 +519,7 @@ export async function performMaintenance(): Promise<{
       // Update storage with optimized data if changes were made
       if (optimizedData) {
         const { ChromeApiUtils } = await import('@/shared/utils/chrome-api');
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           variables: {
             global: optimizedGlobal,
             profiles: data.profiles,
@@ -623,7 +624,7 @@ export async function exportAllData(): Promise<{
         usage,
         metadata: {
           exportDate: new Date().toISOString(),
-          version: '1.0.0',
+          version: getAppVersion(),
           totalVariables,
         },
       },
@@ -669,7 +670,7 @@ export async function getSystemInfo(): Promise<{
     ]);
 
     return {
-      version: '1.0.0',
+      version: getAppVersion(),
       modules: [
         'storageUtils',
         'globalOperations',

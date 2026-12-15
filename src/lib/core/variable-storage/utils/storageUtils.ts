@@ -21,9 +21,7 @@ export interface VariablesData {
  */
 export async function getAllVariables(): Promise<VariablesData> {
   try {
-    const result = await ChromeApiUtils.storage.sync.get([
-      STORAGE_KEYS.VARIABLES,
-    ]);
+    const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.VARIABLES]);
 
     const variablesData: VariablesData = ((result as Record<string, unknown>)[
       STORAGE_KEYS.VARIABLES
@@ -48,9 +46,7 @@ export async function getAllVariables(): Promise<VariablesData> {
  */
 export async function initializeVariablesStorage(): Promise<void> {
   try {
-    const result = await ChromeApiUtils.storage.sync.get([
-      STORAGE_KEYS.VARIABLES,
-    ]);
+    const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.VARIABLES]);
 
     if (!(result as Record<string, unknown>)[STORAGE_KEYS.VARIABLES]) {
       const defaultVariablesData: VariablesData = {
@@ -59,7 +55,7 @@ export async function initializeVariablesStorage(): Promise<void> {
         rules: {},
       };
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: defaultVariablesData,
       });
 
@@ -82,7 +78,7 @@ export async function clearAllVariables(): Promise<void> {
       rules: {},
     };
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: defaultVariablesData,
     });
 

@@ -1,4 +1,4 @@
-import { Toggle } from '@/shared/components/forms';
+import { Toggle } from '@/shared/components/forms/Toggle';
 import { useI18n } from '@/shared/hooks/useI18n';
 
 interface QuickToggleProps {

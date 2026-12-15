@@ -16,9 +16,7 @@ const logger = loggers.coreVariableStorage;
  */
 export async function getGlobalVariables(): Promise<Record<string, Variable>> {
   try {
-    const result = await ChromeApiUtils.storage.sync.get([
-      STORAGE_KEYS.VARIABLES,
-    ]);
+    const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.VARIABLES]);
 
     interface VariablesData {
       global: Record<string, Variable>;
@@ -61,7 +59,7 @@ export async function saveGlobalVariable(variable: Variable): Promise<void> {
     const variablesData = await getAllVariables();
     variablesData.global[variable.id] = globalVariable;
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
 
@@ -95,7 +93,7 @@ export async function saveGlobalVariables(
       variablesData.global[variable.id] = globalVariable;
     });
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
 
@@ -117,7 +115,7 @@ export async function deleteGlobalVariable(variableId: string): Promise<void> {
     if (variablesData.global[variableId]) {
       delete variablesData.global[variableId];
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
 

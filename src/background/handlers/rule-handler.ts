@@ -144,9 +144,7 @@ export class RuleHandler {
   }): Promise<AnalysisResult> {
     try {
       // Get current rules
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -154,7 +152,7 @@ export class RuleHandler {
         >) || {};
 
       // Get active profile
-      const profileData = await ChromeApiUtils.storage.sync.get([
+      const profileData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.ACTIVE_PROFILE,
       ]);
       const activeProfile =
@@ -185,9 +183,7 @@ export class RuleHandler {
   }): Promise<TestRuleMatchResult> {
     try {
       // Get current rules
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -220,9 +216,7 @@ export class RuleHandler {
     timeRange?: 'hour' | 'day' | 'week' | 'month';
   }): Promise<Record<string, RuleStats> | RuleStats | null> {
     try {
-      const statsData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.STATS,
-      ]);
+      const statsData = await ChromeApiUtils.storage.get([STORAGE_KEYS.STATS]);
       const allStats =
         ((statsData as Record<string, unknown>)[STORAGE_KEYS.STATS] as Record<
           string,
@@ -259,7 +253,7 @@ export class RuleHandler {
    */
   private static async handleClearRuleStats(): Promise<void> {
     try {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.STATS]: {},
       });
     } catch (error) {
@@ -276,9 +270,7 @@ export class RuleHandler {
     includeDisabled?: boolean;
   }): Promise<RuleExportResult> {
     try {
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const allRules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -332,9 +324,7 @@ export class RuleHandler {
     };
   }): Promise<{ imported: number; skipped: number; errors: string[] }> {
     try {
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const existingRules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -393,7 +383,7 @@ export class RuleHandler {
       }
 
       // Save updated rules
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.RULES]: existingRules,
       });
 
@@ -435,9 +425,7 @@ export class RuleHandler {
     newName?: string;
   }): Promise<HeaderRule> {
     try {
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -462,7 +450,7 @@ export class RuleHandler {
 
       // Save the duplicated rule
       rules[newId] = duplicatedRule;
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.RULES]: rules,
       });
 
@@ -481,9 +469,7 @@ export class RuleHandler {
     updates: Partial<HeaderRule>;
   }): Promise<{ updated: number; errors: string[] }> {
     try {
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const rulesData = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rules =
         ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
           string,
@@ -519,7 +505,7 @@ export class RuleHandler {
       }
 
       // Save updated rules
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.RULES]: rules,
       });
 

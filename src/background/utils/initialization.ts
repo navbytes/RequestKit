@@ -2,7 +2,11 @@
  * Extension initialization utilities
  */
 
-import { STORAGE_KEYS, DEFAULT_SETTINGS } from '@/config/constants';
+import {
+  STORAGE_KEYS,
+  DEFAULT_SETTINGS,
+  getAppVersion,
+} from '@/config/constants';
 import { installDefaultVariables } from '@/lib/core/variable-storage/management/defaultVariables';
 import { initializeVariablesStorage } from '@/lib/core/variable-storage/utils/storageUtils';
 import { LocalizationUtils } from '@/shared/hooks/useLocalization';
@@ -24,7 +28,7 @@ export async function initializeExtension(): Promise<void> {
     logger.info('Localization system initialized for background');
 
     // Set default settings and profiles
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.SETTINGS]: DEFAULT_SETTINGS,
       [STORAGE_KEYS.RULES]: {},
       [STORAGE_KEYS.TEMPLATES]: {},
@@ -36,7 +40,7 @@ export async function initializeExtension(): Promise<void> {
         global: {},
         profiles: {},
       },
-      [STORAGE_KEYS.VERSION]: '1.0.0',
+      [STORAGE_KEYS.VERSION]: getAppVersion(),
     });
 
     // Initialize variables storage and default variables
@@ -65,7 +69,7 @@ export async function initializeExtension(): Promise<void> {
 export async function handleExtensionUpdate(): Promise<void> {
   try {
     // Load existing data
-    const data = await ChromeApiUtils.storage.sync.get([
+    const data = await ChromeApiUtils.storage.get([
       STORAGE_KEYS.VERSION,
       STORAGE_KEYS.SETTINGS,
     ]);
@@ -82,8 +86,8 @@ export async function handleExtensionUpdate(): Promise<void> {
     logger.info('Updating from version:', currentVersion);
 
     // Update version
-    await ChromeApiUtils.storage.sync.set({
-      [STORAGE_KEYS.VERSION]: '1.0.0',
+    await ChromeApiUtils.storage.set({
+      [STORAGE_KEYS.VERSION]: getAppVersion(),
     });
 
     logger.info('Extension updated successfully');

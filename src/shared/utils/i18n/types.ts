@@ -127,10 +127,7 @@ export class LocalizationError extends Error {
   constructor(
     message: string,
     public code:
-      | 'MISSING_KEY'
-      | 'INVALID_LOCALE'
-      | 'FORMATTING_ERROR'
-      | 'LOAD_ERROR',
+      'MISSING_KEY' | 'INVALID_LOCALE' | 'FORMATTING_ERROR' | 'LOAD_ERROR',
     public context?: Record<string, unknown>
   ) {
     super(message);

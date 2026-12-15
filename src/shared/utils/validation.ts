@@ -42,7 +42,7 @@ export function validateHeaderRule(
 
   return {
     isValid: false,
-    errors: result.error.errors.map(
+    errors: result.error.issues.map(
       err => `${err.path.join('.')}: ${err.message}`
     ),
     warnings: [],
@@ -67,7 +67,7 @@ export function validateRuleTemplate(
 
   return {
     isValid: false,
-    errors: result.error.errors.map(
+    errors: result.error.issues.map(
       err => `${err.path.join('.')}: ${err.message}`
     ),
     warnings: [],
@@ -221,7 +221,7 @@ export function validateRuleCondition(
 
   return {
     isValid: false,
-    errors: result.error.errors.map(
+    errors: result.error.issues.map(
       err => `${err.path.join('.')}: ${err.message}`
     ),
     warnings: [],

@@ -215,8 +215,7 @@ export class AnalyticsMonitor {
 
         // Restore error tracking with proper Date objects
         const storedErrorTracking = stored.errorTracking as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         const errorTracking = {
           ...this.analytics.errorTracking,
           ...(storedErrorTracking || {}),

@@ -201,10 +201,7 @@ export function PerformanceDashboard({
               <Icon
                 name={
                   tab.icon as
-                    | 'bar-chart-2'
-                    | 'list'
-                    | 'alert-triangle'
-                    | 'settings'
+                    'bar-chart-2' | 'list' | 'alert-triangle' | 'settings'
                 }
                 className="w-4 h-4 mr-2"
               />

@@ -318,9 +318,7 @@ export const getDefaultProfiles = () => {
         'Profile for development environment with debug features enabled',
       color: '#10b981',
       environment: 'development' satisfies
-        | 'development'
-        | 'staging'
-        | 'production',
+        'development' | 'staging' | 'production',
       rules: [],
       enabled: true,
       isDefault: true,
@@ -346,9 +344,7 @@ export const getDefaultProfiles = () => {
       description: 'Profile for production environment with minimal logging',
       color: '#ef4444',
       environment: 'production' satisfies
-        | 'development'
-        | 'staging'
-        | 'production',
+        'development' | 'staging' | 'production',
       rules: [],
       enabled: false,
       isDefault: false,

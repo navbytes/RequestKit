@@ -5,12 +5,7 @@ import { Icon, type IconName } from '@/shared/components/Icon';
 interface BadgeProps {
   children: ComponentChildren;
   variant?:
-    | 'primary'
-    | 'secondary'
-    | 'success'
-    | 'warning'
-    | 'error'
-    | 'outline';
+    'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'outline';
   size?: 'xs' | 'sm' | 'md';
   icon?: IconName;
   className?: string;

@@ -143,7 +143,7 @@ export async function installDefaultVariables(): Promise<{
 
     // Save updated data if any variables were installed
     if (results.installed > 0) {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
     }
@@ -218,7 +218,7 @@ export async function resetDefaultVariables(): Promise<{
 
     // Save updated data if any variables were reset
     if (results.reset > 0) {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
     }
@@ -349,7 +349,7 @@ export async function updateDefaultVariables(): Promise<{
 
     // Save updated data if any changes were made
     if (results.updated > 0 || results.added > 0) {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
     }
@@ -398,7 +398,7 @@ export async function removeDefaultVariables(): Promise<{
 
     // Save updated data if any variables were removed
     if (results.removed > 0) {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
     }

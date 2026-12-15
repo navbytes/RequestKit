@@ -149,7 +149,7 @@ async function updateVariableUsageMetadata(
     variable.metadata.updatedAt = now;
 
     // Save updated data
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
   } catch (error) {

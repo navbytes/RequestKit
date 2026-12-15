@@ -2,6 +2,7 @@
  * Chrome declarativeNetRequest rules conversion service
  */
 
+import { CHROME_LIMITS } from '@/config/constants';
 import { performanceService } from '@/devtools/services/PerformanceService';
 import { VariableResolver } from '@/lib/core/variable-resolver';
 import { AnalyticsMonitor } from '@/lib/integrations/analytics-monitor';
@@ -26,7 +27,38 @@ interface UrlPattern {
   query?: string;
 }
 
+type UpdateDynamicRulesArgs = [
+  isEnabled: boolean,
+  rules: Record<string, HeaderRule>,
+  activeProfile: string,
+  baseContext: VariableContext,
+  settings: ExtensionSettings,
+];
+
 export class ChromeRulesConverter {
+  private static updateInFlight: Promise<void> | null = null;
+  private static pendingUpdateArgs: UpdateDynamicRulesArgs | null = null;
+
+  private static buildModifyHeaderInfo(header: {
+    name: string;
+    operation: string;
+    value: string;
+  }): chrome.declarativeNetRequest.ModifyHeaderInfo {
+    const operation =
+      header.operation as chrome.declarativeNetRequest.HeaderOperation;
+    if (operation === 'remove') {
+      return {
+        header: header.name,
+        operation,
+      };
+    }
+    return {
+      header: header.name,
+      operation,
+      value: header.value,
+    };
+  }
+
   /**
    * Convert RequestKit rules to Chrome declarativeNetRequest format
    */
@@ -41,78 +73,32 @@ export class ChromeRulesConverter {
       `[Background] Converting ${Object.keys(headerRules).length} rules to Chrome format`
     );
 
-    // Check if any rules contain variables
-    const rulesWithVariables = Object.values(headerRules).filter(rule =>
-      rule.headers.some(
-        header =>
-          header.value &&
-          (header.value.includes('${') || header.value.includes('{{'))
-      )
-    );
-    logger.info(
-      `[Background] Found ${rulesWithVariables.length} rules with variables:`,
-      rulesWithVariables.map(r => ({
-        id: r.id,
-        name: r.name,
-        headers: r.headers.filter(
-          h => h.value && (h.value.includes('${') || h.value.includes('{{'))
-        ),
-      }))
-    );
-
     // Update analytics with current rule stats
     const analyticsMonitor = AnalyticsMonitor.getInstance();
     analyticsMonitor.updateRuleStats(Object.values(headerRules));
 
-    for (const [ruleIndex, rule] of Object.values(headerRules).entries()) {
-      logger.info(`Processing rule ${rule.id}:`, {
-        enabled: rule.enabled,
-        name: rule.name,
-        headers: rule.headers,
-        pattern: rule.pattern,
-        profileId: rule.profileId,
-      });
-
+    for (const rule of Object.values(headerRules)) {
       if (!rule.enabled) {
-        logger.info(`Skipping disabled rule: ${rule.id}`);
         continue;
       }
 
       // Handle profile-based rule filtering
       if (activeProfile === 'unassigned') {
-        // When "unassigned" is selected, only include rules without profileId
         if (rule.profileId) {
-          logger.info(
-            `Skipping rule ${rule.id} (has profile: ${rule.profileId}, showing unassigned only)`
-          );
           continue;
         }
       } else {
-        // Normal profile filtering: skip rules that don't belong to the active profile
-        // Rules without profileId are considered "unassigned" and should only show when unassigned is selected
         if (rule.profileId && rule.profileId !== activeProfile) {
-          logger.info(
-            `Skipping rule ${rule.id} (profile: ${rule.profileId}, active: ${activeProfile})`
-          );
           continue;
         }
-        // Also skip unassigned rules when a specific profile is active
-        if (!rule.profileId && activeProfile !== 'unassigned') {
-          logger.info(
-            `Skipping unassigned rule ${rule.id} (active profile: ${activeProfile})`
-          );
+        if (!rule.profileId) {
           continue;
         }
       }
 
-      // Start performance monitoring for this rule
       const perfTimer = PerformanceMonitor.startRuleExecution(rule.id);
-      logger.info(
-        `[Background] Starting performance monitoring for rule: ${rule.id}`
-      );
 
       try {
-        // Separate request and response headers
         const requestHeaders = rule.headers.filter(
           header => header.target === 'request' || !header.target
         );
@@ -120,7 +106,6 @@ export class ChromeRulesConverter {
           header => header.target === 'response'
         );
 
-        // Resolve variables in headers and validate
         const validRequestHeaders = await this.processHeaders(
           requestHeaders,
           rule.id,
@@ -143,14 +128,13 @@ export class ChromeRulesConverter {
           continue;
         }
 
-        // Build resource types filter
         const resourceTypes =
           rule.resourceTypes && rule.resourceTypes.length > 0
             ? rule.resourceTypes
             : ['main_frame', 'sub_frame', 'xmlhttprequest', 'other'];
 
         const chromeRule: ChromeRule = {
-          id: ruleIndex + 1, // Chrome requires numeric IDs starting from 1
+          id: chromeRules.length + 1, // Chrome requires unique positive numeric IDs starting from 1
           priority: rule.priority || 1,
           condition: {
             urlFilter: this.buildUrlFilter(rule.pattern),
@@ -162,41 +146,23 @@ export class ChromeRulesConverter {
           },
         };
 
-        // Add request headers if any
         if (validRequestHeaders.length > 0) {
-          chromeRule.action.requestHeaders = validRequestHeaders.map(
-            header => ({
-              header: header.name,
-              operation:
-                header.operation as chrome.declarativeNetRequest.HeaderOperation,
-              value: header.operation !== 'remove' ? header.value : undefined,
-            })
+          chromeRule.action.requestHeaders = validRequestHeaders.map(header =>
+            this.buildModifyHeaderInfo(header)
           );
         }
 
-        // Add response headers if any
         if (validResponseHeaders.length > 0) {
-          chromeRule.action.responseHeaders = validResponseHeaders.map(
-            header => ({
-              header: header.name,
-              operation:
-                header.operation as chrome.declarativeNetRequest.HeaderOperation,
-              value: header.operation !== 'remove' ? header.value : undefined,
-            })
+          chromeRule.action.responseHeaders = validResponseHeaders.map(header =>
+            this.buildModifyHeaderInfo(header)
           );
         }
 
-        logger.info(`Created Chrome rule for ${rule.id}:`, chromeRule);
         chromeRules.push(chromeRule);
 
-        // End performance monitoring for successful rule processing
         PerformanceMonitor.endRuleExecution(perfTimer);
         const executionTime = performance.now() - perfTimer.startTime;
-        logger.info(
-          `[Background] Completed performance monitoring for rule: ${rule.id}, execution time: ${executionTime.toFixed(2)}ms`
-        );
 
-        // Track successful rule processing
         analyticsMonitor.trackRuleUsage(
           rule.id,
           rule.name,
@@ -204,22 +170,19 @@ export class ChromeRulesConverter {
           executionTime
         );
 
-        // Track performance in DevTools service
         performanceService.trackRuleExecution(
           rule.id,
           rule.name,
           executionTime,
-          executionTime * 0.3, // Estimate match time as 30% of total
-          executionTime * 0.7, // Estimate modification time as 70% of total
+          executionTime * 0.3,
+          executionTime * 0.7,
           true
         );
       } catch (error) {
         logger.error(`Failed to convert rule ${rule.id}:`, error);
 
-        // End performance monitoring for failed rule processing
         PerformanceMonitor.endRuleExecution(perfTimer);
 
-        // Track rule processing error
         analyticsMonitor.trackError({
           type: 'rule_error',
           message: `Failed to convert rule: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -234,7 +197,6 @@ export class ChromeRulesConverter {
           executionTime
         );
 
-        // Track failed performance in DevTools service
         performanceService.trackRuleExecution(
           rule.id,
           rule.name,
@@ -276,21 +238,12 @@ export class ChromeRulesConverter {
         continue;
       }
 
-      // Pre-resolve variables for Chrome's declarativeNetRequest
       let resolvedValue = header.value;
       if (
         header.operation !== 'remove' &&
         header.value &&
-        header.value.includes('${')
+        (header.value.includes('${') || header.value.includes('{{'))
       ) {
-        logger.info(
-          `[RequestKit] Pre-resolving variables in ${target} header ${header.name}:`,
-          {
-            original: header.value,
-            ruleId,
-          }
-        );
-
         try {
           const cacheKey = `${ruleId}_${target}_${header.name}_${header.value}`;
           resolvedValue = await this.resolveHeaderValue(
@@ -298,20 +251,11 @@ export class ChromeRulesConverter {
             baseContext,
             cacheKey
           );
-
-          logger.info(`[RequestKit] Variable pre-resolution successful:`, {
-            header: header.name,
-            original: header.value,
-            resolved: resolvedValue,
-            ruleId,
-            wasResolved: header.value !== resolvedValue,
-          });
         } catch (error) {
           logger.error(
             `[RequestKit] Variable pre-resolution failed for ${header.name}:`,
             error
           );
-          // Keep original value if resolution fails
           resolvedValue = header.value;
         }
       }
@@ -334,105 +278,44 @@ export class ChromeRulesConverter {
     context: VariableContext,
     _cacheKey?: string
   ): Promise<string> {
-    // Check if value contains variables
     const parseResult = VariableResolver.parseTemplate(value);
-    logger.info('[RequestKit] Parse template result:', {
-      value,
-      variables: parseResult.variables,
-      functions: parseResult.functions,
-      hasVariables: parseResult.variables.length > 0,
-      hasFunctions: parseResult.functions.length > 0,
-    });
 
     if (!parseResult.variables.length && !parseResult.functions.length) {
-      logger.info(
-        '[RequestKit] No variables or functions found, returning original value'
-      );
       return value;
     }
 
     try {
       const result = await VariableResolver.resolve(value, context);
 
-      logger.info('[DIAGNOSTIC] Variable resolution result:', {
-        template: value,
-        success: result.success,
-        resolvedValue: result.value,
-        error: result.error,
-        resolvedVariables: result.resolvedVariables,
-        unresolvedVariables: result.unresolvedVariables,
-        resolutionTime: result.resolutionTime,
-      });
-
       if (result.success && result.value) {
         let finalValue = result.value;
 
-        // Check if the resolved value still contains variables/functions and resolve recursively
         if (finalValue.includes('${') || finalValue.includes('{{')) {
-          logger.info(
-            '[RequestKit] Resolved value still contains variables, attempting recursive resolution:',
-            finalValue
-          );
-
           const recursiveResult = await VariableResolver.resolve(
             finalValue,
             context
           );
-          logger.info('[RequestKit] Recursive resolution result:', {
-            template: finalValue,
-            success: recursiveResult.success,
-            resolvedValue: recursiveResult.value,
-            error: recursiveResult.error,
-            resolvedVariables: recursiveResult.resolvedVariables,
-            unresolvedVariables: recursiveResult.unresolvedVariables,
-          });
 
           if (recursiveResult.success && recursiveResult.value) {
             finalValue = recursiveResult.value;
-            logger.info(
-              '[RequestKit] Recursive resolution successful:',
-              finalValue
-            );
-          } else {
-            logger.info(
-              '[RequestKit] Recursive resolution failed:',
-              recursiveResult.error
-            );
           }
         }
 
-        logger.info(
-          'debug',
-          `Variable resolved: "${value}" -> "${finalValue}"`
-        );
         return finalValue;
-      } else {
-        logger.info(
-          'warn',
-          `Variable resolution failed for "${value}":`,
-          result.error
-        );
-        if (
-          result.unresolvedVariables &&
-          result.unresolvedVariables.length > 0
-        ) {
-          logger.info(
-            'warn',
-            `Unresolved variables: ${result.unresolvedVariables.join(', ')}`
-          );
-        }
-        return value; // Return original value on failure
       }
+
+      logger.warn(`Variable resolution failed for "${value}":`, result.error);
+      return value;
     } catch (error) {
-      logger.info('error', `Variable resolution error for "${value}":`, error);
-      return value; // Return original value on error
+      logger.error(`Variable resolution error for "${value}":`, error);
+      return value;
     }
   }
 
   /**
    * Build URL filter for Chrome declarativeNetRequest
    */
-  private static buildUrlFilter(pattern: UrlPattern): string {
+  static buildUrlFilter(pattern: UrlPattern): string {
     let filter = '';
 
     // Protocol
@@ -445,21 +328,36 @@ export class ChromeRulesConverter {
     // Domain
     filter += pattern.domain;
 
+    // Port (when explicitly specified and not wildcard)
+    if (pattern.port && pattern.port !== '*') {
+      filter += `:${pattern.port}`;
+    }
+
+    const hasQuery = Boolean(pattern.query && pattern.query !== '*');
+
     // Path - Chrome declarativeNetRequest requires wildcards for proper matching
     if (pattern.path && pattern.path !== '/*') {
-      // Ensure path starts with /
       let path = pattern.path.startsWith('/')
         ? pattern.path
         : `/${pattern.path}`;
 
-      // If path doesn't end with wildcard, add one for better matching
-      if (!path.includes('*')) {
+      if (!path.includes('*') && !hasQuery) {
         path += '*';
       }
 
       filter += path;
     } else {
       filter += '/*';
+    }
+
+    // Query (when explicitly specified and not wildcard)
+    if (hasQuery && pattern.query) {
+      const normalizedQuery = pattern.query.startsWith('?')
+        ? pattern.query
+        : `?${pattern.query}`;
+      filter += normalizedQuery.includes('*')
+        ? normalizedQuery
+        : `${normalizedQuery}*`;
     }
 
     return filter;
@@ -474,7 +372,7 @@ export class ChromeRulesConverter {
   }
 
   /**
-   * Update dynamic rules in Chrome
+   * Update dynamic rules in Chrome (serialized via a single-flight coalesced queue)
    */
   static async updateDynamicRules(
     isEnabled: boolean,
@@ -483,17 +381,62 @@ export class ChromeRulesConverter {
     baseContext: VariableContext,
     settings: ExtensionSettings
   ): Promise<void> {
+    this.pendingUpdateArgs = [
+      isEnabled,
+      rules,
+      activeProfile,
+      baseContext,
+      settings,
+    ];
+
+    if (this.updateInFlight) {
+      return this.updateInFlight;
+    }
+
+    const drainQueue = async () => {
+      try {
+        while (this.pendingUpdateArgs) {
+          const args = this.pendingUpdateArgs;
+          this.pendingUpdateArgs = null;
+          await this.executeUpdateDynamicRules(...args);
+        }
+      } finally {
+        this.updateInFlight = null;
+      }
+
+      const nextArgs = this.pendingUpdateArgs as UpdateDynamicRulesArgs | null;
+      if (nextArgs) {
+        this.pendingUpdateArgs = null;
+        await this.updateDynamicRules(...nextArgs);
+      }
+    };
+
+    this.updateInFlight = drainQueue();
+    return this.updateInFlight;
+  }
+
+  /**
+   * Execute a single dynamic rules update against Chrome declarativeNetRequest
+   */
+  private static async executeUpdateDynamicRules(
+    isEnabled: boolean,
+    rules: Record<string, HeaderRule>,
+    activeProfile: string,
+    baseContext: VariableContext,
+    settings: ExtensionSettings
+  ): Promise<void> {
     try {
       if (!isEnabled) {
-        // Remove all rules if extension is disabled
-        await ChromeApiUtils.declarativeNetRequest.updateDynamicRules({
-          removeRuleIds: await this.getAllDynamicRuleIds(),
-        });
+        const existingRuleIds = await this.getAllDynamicRuleIds();
+        if (existingRuleIds.length > 0) {
+          await ChromeApiUtils.declarativeNetRequest.updateDynamicRules({
+            removeRuleIds: existingRuleIds,
+          });
+        }
         logger.info('All dynamic rules removed (extension disabled)');
         return;
       }
 
-      // Convert RequestKit rules to Chrome declarativeNetRequest rules (now async)
       const chromeRules = await this.convertToDeclarativeNetRequestRules(
         rules,
         activeProfile,
@@ -501,37 +444,32 @@ export class ChromeRulesConverter {
         settings
       );
 
-      // Apply performance limits
-      const maxRules = settings.performance.maxRules || 100;
+      // Respect Chrome's dynamic rule cap (5,000), allowing explicit higher-than-legacy
+      // or smaller configured limits while lifting the old 100-rule default cap.
+      const configuredMax = settings?.performance?.maxRules;
+      const maxRules =
+        typeof configuredMax === 'number' && configuredMax > 0
+          ? Math.min(configuredMax, CHROME_LIMITS.MAX_DYNAMIC_RULES)
+          : CHROME_LIMITS.MAX_DYNAMIC_RULES;
+
       if (chromeRules.length > maxRules) {
-        logger.info(
-          'warn',
+        logger.warn(
           `Too many rules (${chromeRules.length}), limiting to ${maxRules}`
         );
         chromeRules.splice(maxRules);
       }
 
-      // Get existing rule IDs
       const existingRuleIds = await this.getAllDynamicRuleIds();
 
-      // Update rules
       await ChromeApiUtils.declarativeNetRequest.updateDynamicRules({
         removeRuleIds: existingRuleIds,
         addRules: chromeRules as chrome.declarativeNetRequest.Rule[],
       });
 
-      logger.info(
-        '[Background] Dynamic rules updated in Chrome:',
-        chromeRules.length
-      );
-      logger.info(
-        '[Background] Note: Chrome processes these rules natively, not through our JavaScript'
-      );
-      logger.info('info', `Updated ${chromeRules.length} dynamic rules`);
+      logger.info(`Updated ${chromeRules.length} dynamic rules`);
 
-      // Show rule match notification if enabled
       if (
-        settings.notifications.enabled &&
+        settings?.notifications?.enabled &&
         settings.notifications.showRuleMatches &&
         chromeRules.length > 0
       ) {
@@ -543,10 +481,12 @@ export class ChromeRulesConverter {
         });
       }
     } catch (error) {
-      logger.info('error', 'Failed to update dynamic rules:', error);
+      logger.error('Failed to update dynamic rules:', error);
 
-      // Show error notification if enabled
-      if (settings.notifications.enabled && settings.notifications.showErrors) {
+      if (
+        settings?.notifications?.enabled &&
+        settings.notifications.showErrors
+      ) {
         ChromeApiUtils.notifications.create(`error-${Date.now()}`, {
           type: 'basic',
           iconUrl: ChromeApiUtils.runtime.getURL('assets/icons/icon-48.png'),

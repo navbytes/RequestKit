@@ -1,6 +1,6 @@
 # Privacy Policy for RequestKit Chrome Extension
 
-**Last Updated: January 19, 2025**
+**Last Updated: December 15, 2026**
 
 ## Introduction
 
@@ -10,11 +10,10 @@ RequestKit ("we," "our," or "us") is committed to protecting your privacy. This 
 
 ### Data Stored Locally
 
-RequestKit stores the following data locally on your device using Chrome's storage API:
+RequestKit stores the following data locally on your device using `chrome.storage.local`:
 
 - **Rule Configurations**: URL patterns, header definitions, and rule settings you create
-- **Variable System Data**: Variables you create including names, values, types, and scopes (with encryption for secret variables)
-- **Secret Variables**: Sensitive data like API keys and tokens (encrypted and masked in UI)
+- **Variable System Data**: Variables you create including names, values, types, and scopes (masked in the UI when marked secret; stored locally in `chrome.storage.local` without syncing to Google's cloud)
 - **Extension Settings**: Your preferences for themes, notifications, and performance options
 - **Performance Metrics**: Anonymous usage statistics when enabled (stored locally only)
 - **User Profiles**: Named configurations for different development environments with profile-specific variables
@@ -25,8 +24,7 @@ RequestKit does not collect, store, or transmit:
 
 - Personal information or identifiers
 - Browsing history or website content
-- Network request data or responses
-- Authentication credentials or sensitive headers
+- Network request data or responses to external servers
 - Any data to external servers or third parties
 
 ## How We Use Information
@@ -35,7 +33,7 @@ RequestKit does not collect, store, or transmit:
 
 All data processing occurs locally on your device:
 
-- **Rule Execution**: Headers are injected locally by Chrome's declarativeNetRequest API
+- **Rule Execution**: Headers are injected locally by Chrome's `declarativeNetRequest` API
 - **Pattern Matching**: URL patterns are evaluated locally without external communication
 - **Analytics**: Performance metrics are calculated and stored locally
 - **Settings**: Preferences are maintained in Chrome's local storage
@@ -51,18 +49,19 @@ RequestKit operates entirely offline and does not:
 
 ## Data Storage and Security
 
-### Chrome Storage API
+### Chrome Local Storage API
 
-We use Chrome's built-in storage API which:
+We use Chrome's built-in `chrome.storage.local` API which:
 
-- Encrypts data at rest
-- Syncs across your Chrome instances (if Chrome sync is enabled)
-- Provides secure access controls
-- Allows user control over data deletion
+- Keeps your rules, profiles, variables, and settings strictly on your local device (not synced to Google's cloud)
+- Isolates storage to the RequestKit extension origin via Chrome's browser profile sandbox
+- Allows full user control over viewing, exporting, and deleting stored data
+
+> Note: Chrome's `chrome.storage.local` does not apply additional application-level encryption beyond your operating system's disk protection. Avoid storing production credentials in browser extensions unless your device disk is encrypted.
 
 ### Data Retention
 
-- Data persists until you manually delete it
+- Data persists locally until you manually delete it
 - Uninstalling the extension removes all stored data
 - You can export your data at any time
 - Individual rules and settings can be deleted selectively
@@ -73,21 +72,15 @@ We use Chrome's built-in storage API which:
 
 **declarativeNetRequest**
 
-- **Purpose**: Modify HTTP request headers
+- **Purpose**: Modify HTTP request and response headers
 - **Scope**: Only affects requests matching your configured rules
 - **Control**: You create and control all rules
 
 **storage**
 
-- **Purpose**: Save your rules and settings locally
+- **Purpose**: Save your rules, profiles, variables, and settings locally in `chrome.storage.local`
 - **Scope**: Limited to extension data only
 - **Control**: You can view, export, or delete all data
-
-**activeTab**
-
-- **Purpose**: Test rules against the current webpage
-- **Scope**: Only when you actively use the testing feature
-- **Control**: Triggered only by your explicit actions
 
 **contextMenus**
 

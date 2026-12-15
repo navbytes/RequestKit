@@ -337,8 +337,8 @@ export async function performMaintenance(): Promise<{
       const { ChromeApiUtils } = await import('@/shared/utils/chrome-api');
 
       // Get current profiles and rules to check for orphaned references
-      const profilesData = await ChromeApiUtils.storage.sync.get(['profiles']);
-      const rulesData = await ChromeApiUtils.storage.sync.get(['rules']);
+      const profilesData = await ChromeApiUtils.storage.get(['profiles']);
+      const rulesData = await ChromeApiUtils.storage.get(['rules']);
       const existingProfiles = Object.keys(
         (profilesData as Record<string, unknown>).profiles || {}
       );
@@ -434,7 +434,7 @@ export async function performMaintenance(): Promise<{
         await saveGlobalVariables(cleanGlobalVariables);
 
         // Save cleaned profile and rule variables
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           variables: {
             global: Object.fromEntries(
               cleanGlobalVariables.map(v => [v.id, v])
@@ -518,7 +518,7 @@ export async function performMaintenance(): Promise<{
       // Update storage with optimized data if changes were made
       if (optimizedData) {
         const { ChromeApiUtils } = await import('@/shared/utils/chrome-api');
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           variables: {
             global: optimizedGlobal,
             profiles: data.profiles,

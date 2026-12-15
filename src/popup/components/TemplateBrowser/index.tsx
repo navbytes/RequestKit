@@ -8,12 +8,14 @@ import { TemplatesList } from './TemplatesList';
 
 interface TemplateBrowserProps {
   currentUrl?: string;
+  activeProfile?: string;
   onTemplateApply: (rule: HeaderRule) => void;
   onClose: () => void;
 }
 
 export function TemplateBrowser({
   currentUrl,
+  activeProfile,
   onTemplateApply,
   onClose,
 }: Readonly<TemplateBrowserProps>) {
@@ -27,7 +29,7 @@ export function TemplateBrowser({
     categories,
     selectedCategoryInfo,
     applyTemplate,
-  } = useTemplateBrowser(currentUrl, onTemplateApply);
+  } = useTemplateBrowser(currentUrl, onTemplateApply, activeProfile);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

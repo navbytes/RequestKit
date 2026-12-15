@@ -24,7 +24,7 @@ export async function initializeExtension(): Promise<void> {
     logger.info('Localization system initialized for background');
 
     // Set default settings and profiles
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.SETTINGS]: DEFAULT_SETTINGS,
       [STORAGE_KEYS.RULES]: {},
       [STORAGE_KEYS.TEMPLATES]: {},
@@ -65,7 +65,7 @@ export async function initializeExtension(): Promise<void> {
 export async function handleExtensionUpdate(): Promise<void> {
   try {
     // Load existing data
-    const data = await ChromeApiUtils.storage.sync.get([
+    const data = await ChromeApiUtils.storage.get([
       STORAGE_KEYS.VERSION,
       STORAGE_KEYS.SETTINGS,
     ]);
@@ -82,7 +82,7 @@ export async function handleExtensionUpdate(): Promise<void> {
     logger.info('Updating from version:', currentVersion);
 
     // Update version
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VERSION]: '1.0.0',
     });
 

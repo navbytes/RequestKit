@@ -3,6 +3,7 @@
  */
 
 import { STORAGE_KEYS } from '@/config/constants';
+import { getAllVariables } from '@/lib/core/variable-storage/utils/storageUtils';
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
@@ -11,6 +12,7 @@ import { loggers } from '@/shared/utils/debug';
 import { createDefaultProfiles } from '@/shared/utils/default-profiles';
 
 import { BadgeManager } from '../services/badge-manager';
+import { ChromeRulesConverter } from '../services/chrome-rules-converter';
 
 // Get logger for this module
 const logger = loggers.shared;
@@ -105,7 +107,7 @@ export class ProfileHandler {
   }> {
     try {
       // Get current active profile
-      const profileData = await ChromeApiUtils.storage.sync.get([
+      const profileData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.ACTIVE_PROFILE,
       ]);
       const previousProfile =
@@ -115,65 +117,11 @@ export class ProfileHandler {
 
       // Handle special "unassigned" case
       if (data.profileId === 'unassigned') {
-        // Switch to unassigned view - this is a special virtual profile
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.ACTIVE_PROFILE]: 'unassigned',
         });
 
-        // Update badge to reflect the unassigned view
-        await BadgeManager.updateBadge(true, {});
-
-        // Trigger immediate dynamic rules update for unassigned rules
-        try {
-          const { ChromeRulesConverter } =
-            await import('../services/chrome-rules-converter');
-          const { getAllVariables } =
-            await import('@/lib/core/variable-storage/utils/storageUtils');
-
-          // Get current rules and settings
-          const [rulesData, settingsData] = await Promise.all([
-            ChromeApiUtils.storage.sync.get([STORAGE_KEYS.RULES]),
-            ChromeApiUtils.storage.sync.get([STORAGE_KEYS.SETTINGS]),
-          ]);
-
-          const rules =
-            ((rulesData as Record<string, unknown>)[
-              STORAGE_KEYS.RULES
-            ] as Record<string, HeaderRule>) || {};
-          const settings = ((settingsData as Record<string, unknown>)[
-            STORAGE_KEYS.SETTINGS
-          ] as ExtensionSettings) || { enabled: true };
-
-          // Build variable context for unassigned rules (no profile-specific variables)
-          const variablesData = await getAllVariables();
-          const globalVariables = variablesData.global || {};
-
-          const baseContext = {
-            systemVariables: [],
-            globalVariables: Object.values(globalVariables).filter(
-              v => v.enabled !== false
-            ),
-            profileVariables: [], // No profile variables for unassigned
-            ruleVariables: [],
-            profileId: 'unassigned',
-          };
-
-          // Update Chrome rules immediately for unassigned view
-          await ChromeRulesConverter.updateDynamicRules(
-            settings.enabled !== false,
-            rules,
-            'unassigned',
-            baseContext,
-            settings
-          );
-
-          logger.info('Dynamic rules updated for unassigned view');
-        } catch (error) {
-          logger.error(
-            'Failed to update dynamic rules for unassigned view:',
-            error
-          );
-        }
+        await this.syncRulesAndBadgeForProfile('unassigned');
 
         return {
           success: true,
@@ -183,7 +131,7 @@ export class ProfileHandler {
       }
 
       // Validate that the target profile exists (for normal profiles)
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       let profiles =
@@ -193,18 +141,11 @@ export class ProfileHandler {
 
       // If profiles storage is empty, initialize with default profiles
       if (Object.keys(profiles).length === 0) {
-        logger.info('DEBUG: Creating default profiles inline');
-        try {
-          profiles = { ...createDefaultProfiles() };
-          logger.info('DEBUG: Successfully created default profiles');
-          await ChromeApiUtils.storage.sync.set({
-            [STORAGE_KEYS.PROFILES]: profiles,
-          });
-          logger.info('Initialized profiles storage with default profiles');
-        } catch (error) {
-          logger.error('DEBUG: Error creating default profiles:', error);
-          throw error;
-        }
+        profiles = { ...createDefaultProfiles() };
+        await ChromeApiUtils.storage.set({
+          [STORAGE_KEYS.PROFILES]: profiles,
+        });
+        logger.info('Initialized profiles storage with default profiles');
       }
 
       if (!profiles[data.profileId]) {
@@ -212,80 +153,11 @@ export class ProfileHandler {
       }
 
       // Switch to the new profile
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.ACTIVE_PROFILE]: data.profileId,
       });
 
-      // Update badge to reflect the profile switch
-      await BadgeManager.updateBadge(true, {});
-
-      // Trigger immediate dynamic rules update for the new profile
-      try {
-        // Import the ChromeRulesConverter to update rules immediately
-        const { ChromeRulesConverter } =
-          await import('../services/chrome-rules-converter');
-        const { getAllVariables } =
-          await import('@/lib/core/variable-storage/utils/storageUtils');
-
-        // Get current rules and settings
-        const [rulesData, settingsData] = await Promise.all([
-          ChromeApiUtils.storage.sync.get([STORAGE_KEYS.RULES]),
-          ChromeApiUtils.storage.sync.get([STORAGE_KEYS.SETTINGS]),
-        ]);
-
-        const rules =
-          ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
-            string,
-            HeaderRule
-          >) || {};
-        const settings = ((settingsData as Record<string, unknown>)[
-          STORAGE_KEYS.SETTINGS
-        ] as ExtensionSettings) || { enabled: true };
-
-        // Build variable context for the new profile
-        const variablesData = await getAllVariables();
-        const globalVariables = variablesData.global || {};
-        const profileVariables = variablesData.profiles || {};
-
-        const baseContext = {
-          systemVariables: [],
-          globalVariables: Object.values(globalVariables).filter(
-            v => v.enabled !== false
-          ),
-          profileVariables: Object.values(
-            profileVariables[data.profileId] || {}
-          ).filter(v => v.enabled !== false),
-          ruleVariables: [],
-          profileId: data.profileId,
-        };
-
-        // Update Chrome rules immediately with new profile
-        await ChromeRulesConverter.updateDynamicRules(
-          settings.enabled !== false,
-          rules,
-          data.profileId,
-          baseContext,
-          settings
-        );
-
-        logger.info(
-          `Dynamic rules updated immediately for profile switch to: ${data.profileId}`
-        );
-      } catch (error) {
-        logger.error(
-          'Failed to update dynamic rules after profile switch:',
-          error
-        );
-
-        // Fallback to message-based update
-        try {
-          await chrome.runtime.sendMessage({
-            type: 'RULES_UPDATED',
-          });
-        } catch (msgError) {
-          logger.warn('Failed to trigger rules update via message:', msgError);
-        }
-      }
+      await this.syncRulesAndBadgeForProfile(data.profileId);
 
       return {
         success: true,
@@ -305,7 +177,7 @@ export class ProfileHandler {
     profile: Omit<Profile, 'id' | 'createdAt' | 'updatedAt'>;
   }): Promise<Profile> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       const profiles =
@@ -326,7 +198,7 @@ export class ProfileHandler {
 
       // Save the profile
       profiles[profileId] = newProfile;
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.PROFILES]: profiles,
       });
 
@@ -345,7 +217,7 @@ export class ProfileHandler {
     updates: Partial<Omit<Profile, 'id' | 'createdAt'>>;
   }): Promise<Profile> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       let profiles =
@@ -359,7 +231,7 @@ export class ProfileHandler {
         try {
           profiles = { ...createDefaultProfiles() };
           logger.info('DEBUG: Successfully created default profiles');
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.PROFILES]: profiles,
           });
           logger.info('Initialized profiles storage with default profiles');
@@ -382,7 +254,7 @@ export class ProfileHandler {
       };
 
       profiles[data.profileId] = updatedProfile;
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.PROFILES]: profiles,
       });
 
@@ -401,7 +273,7 @@ export class ProfileHandler {
     transferRulesTo?: string;
   }): Promise<{ success: boolean; transferredRules?: number }> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       const profiles =
@@ -414,7 +286,7 @@ export class ProfileHandler {
       }
 
       // Check if this is the active profile
-      const activeProfileData = await ChromeApiUtils.storage.sync.get([
+      const activeProfileData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.ACTIVE_PROFILE,
       ]);
       const activeProfile =
@@ -431,7 +303,7 @@ export class ProfileHandler {
           throw new Error('Cannot delete the last remaining profile');
         }
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.ACTIVE_PROFILE]: remainingProfiles[0],
         });
       }
@@ -439,7 +311,7 @@ export class ProfileHandler {
       // Handle rules associated with this profile
       let transferredRules = 0;
       if (data.transferRulesTo) {
-        const rulesData = await ChromeApiUtils.storage.sync.get([
+        const rulesData = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.RULES,
         ]);
         const rules =
@@ -459,12 +331,12 @@ export class ProfileHandler {
           }
         }
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.RULES]: rules,
         });
       } else {
         // Delete rules associated with this profile
-        const rulesData = await ChromeApiUtils.storage.sync.get([
+        const rulesData = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.RULES,
         ]);
         const rules =
@@ -479,89 +351,27 @@ export class ProfileHandler {
           }
         }
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.RULES]: rules,
         });
       }
 
       // Delete the profile
       delete profiles[data.profileId];
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.PROFILES]: profiles,
       });
 
-      // Update badge
-      await BadgeManager.updateBadge(true, {});
+      // Get current active profile after deletion and sync dynamic rules + badge
+      const newActiveProfileData = await ChromeApiUtils.storage.get([
+        STORAGE_KEYS.ACTIVE_PROFILE,
+      ]);
+      const newActiveProfile =
+        ((newActiveProfileData as Record<string, unknown>)[
+          STORAGE_KEYS.ACTIVE_PROFILE
+        ] as string) || 'dev-profile';
 
-      // Trigger dynamic rules update after profile deletion
-      try {
-        const { ChromeRulesConverter } =
-          await import('../services/chrome-rules-converter');
-        const { getAllVariables } =
-          await import('@/lib/core/variable-storage/utils/storageUtils');
-
-        // Get current active profile after deletion
-        const newActiveProfileData = await ChromeApiUtils.storage.sync.get([
-          STORAGE_KEYS.ACTIVE_PROFILE,
-        ]);
-        const newActiveProfile =
-          ((newActiveProfileData as Record<string, unknown>)[
-            STORAGE_KEYS.ACTIVE_PROFILE
-          ] as string) || 'dev-profile';
-
-        // Get current rules and settings
-        const [rulesData, settingsData] = await Promise.all([
-          ChromeApiUtils.storage.sync.get([STORAGE_KEYS.RULES]),
-          ChromeApiUtils.storage.sync.get([STORAGE_KEYS.SETTINGS]),
-        ]);
-
-        const rules =
-          ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
-            string,
-            HeaderRule
-          >) || {};
-        const settings = ((settingsData as Record<string, unknown>)[
-          STORAGE_KEYS.SETTINGS
-        ] as ExtensionSettings) || { enabled: true };
-
-        // Build variable context for the new active profile
-        const variablesData = await getAllVariables();
-        const globalVariables = variablesData.global || {};
-        const profileVariables = variablesData.profiles || {};
-
-        const baseContext = {
-          systemVariables: [],
-          globalVariables: Object.values(globalVariables).filter(
-            v => v.enabled !== false
-          ),
-          profileVariables:
-            newActiveProfile === 'unassigned'
-              ? []
-              : Object.values(profileVariables[newActiveProfile] || {}).filter(
-                  v => v.enabled !== false
-                ),
-          ruleVariables: [],
-          profileId: newActiveProfile,
-        };
-
-        // Update Chrome rules immediately after profile deletion
-        await ChromeRulesConverter.updateDynamicRules(
-          settings.enabled !== false,
-          rules,
-          newActiveProfile,
-          baseContext,
-          settings
-        );
-
-        logger.info(
-          `Dynamic rules updated after profile deletion, active profile: ${newActiveProfile}`
-        );
-      } catch (error) {
-        logger.error(
-          'Failed to update dynamic rules after profile deletion:',
-          error
-        );
-      }
+      await this.syncRulesAndBadgeForProfile(newActiveProfile);
 
       const result: { success: boolean; transferredRules?: number } = {
         success: true,
@@ -587,7 +397,7 @@ export class ProfileHandler {
     copyRules?: boolean;
   }): Promise<Profile> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       const profiles =
@@ -611,13 +421,13 @@ export class ProfileHandler {
       };
 
       profiles[newProfileId] = duplicatedProfile;
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.PROFILES]: profiles,
       });
 
       // Copy rules if requested
       if (data.copyRules) {
-        const rulesData = await ChromeApiUtils.storage.sync.get([
+        const rulesData = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.RULES,
         ]);
         const rules =
@@ -641,7 +451,7 @@ export class ProfileHandler {
           }
         }
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.RULES]: newRules,
         });
       }
@@ -658,7 +468,7 @@ export class ProfileHandler {
    */
   private static async handleGetProfiles(): Promise<Record<string, Profile>> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       let profiles =
@@ -672,7 +482,7 @@ export class ProfileHandler {
         try {
           profiles = { ...createDefaultProfiles() };
           logger.info('DEBUG: Successfully created default profiles');
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.PROFILES]: profiles,
           });
           logger.info('Initialized profiles storage with default profiles');
@@ -697,7 +507,7 @@ export class ProfileHandler {
     profile?: Profile;
   }> {
     try {
-      const activeProfileData = await ChromeApiUtils.storage.sync.get([
+      const activeProfileData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.ACTIVE_PROFILE,
       ]);
       const profileId =
@@ -705,7 +515,7 @@ export class ProfileHandler {
           STORAGE_KEYS.ACTIVE_PROFILE
         ] as string) || 'dev-profile';
 
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       let profiles =
@@ -719,7 +529,7 @@ export class ProfileHandler {
         try {
           profiles = { ...createDefaultProfiles() };
           logger.info('DEBUG: Successfully created default profiles');
-          await ChromeApiUtils.storage.sync.set({
+          await ChromeApiUtils.storage.set({
             [STORAGE_KEYS.PROFILES]: profiles,
           });
           logger.info('Initialized profiles storage with default profiles');
@@ -753,7 +563,7 @@ export class ProfileHandler {
     includeRules?: boolean;
   }): Promise<ProfileExportResult> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       const profiles =
@@ -777,7 +587,7 @@ export class ProfileHandler {
 
       // Include rules if requested
       if (data.includeRules) {
-        const rulesData = await ChromeApiUtils.storage.sync.get([
+        const rulesData = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.RULES,
         ]);
         const rules =
@@ -813,7 +623,7 @@ export class ProfileHandler {
     };
   }): Promise<ProfileImportResult> {
     try {
-      const profilesData = await ChromeApiUtils.storage.sync.get([
+      const profilesData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.PROFILES,
       ]);
       const profiles =
@@ -844,7 +654,7 @@ export class ProfileHandler {
 
       // Save the profile
       profiles[profileToImport.id] = profileToImport;
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.PROFILES]: profiles,
       });
 
@@ -852,7 +662,7 @@ export class ProfileHandler {
 
       // Import rules if provided
       if (data.rules && data.rules.length > 0) {
-        const rulesData = await ChromeApiUtils.storage.sync.get([
+        const rulesData = await ChromeApiUtils.storage.get([
           STORAGE_KEYS.RULES,
         ]);
         const existingRules =
@@ -878,7 +688,7 @@ export class ProfileHandler {
           importedRules++;
         }
 
-        await ChromeApiUtils.storage.sync.set({
+        await ChromeApiUtils.storage.set({
           [STORAGE_KEYS.RULES]: existingRules,
         });
       }
@@ -895,6 +705,65 @@ export class ProfileHandler {
     } catch (error) {
       logger.error('Error importing profile:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Synchronize dynamic rules and badge count for the given active profile
+   */
+  private static async syncRulesAndBadgeForProfile(
+    targetProfileId: string
+  ): Promise<void> {
+    try {
+      const storageData = ((await ChromeApiUtils.storage.get([
+        STORAGE_KEYS.RULES,
+        STORAGE_KEYS.SETTINGS,
+      ])) || {}) as Record<string, unknown>;
+
+      const rules =
+        (storageData[STORAGE_KEYS.RULES] as Record<string, HeaderRule>) || {};
+      const settings =
+        (storageData[STORAGE_KEYS.SETTINGS] as ExtensionSettings | undefined) ||
+        ({ enabled: true } as ExtensionSettings);
+      const isEnabled = settings.enabled !== false;
+
+      await BadgeManager.updateBadge(isEnabled, rules, targetProfileId);
+
+      const variablesData = await getAllVariables();
+      const globalVariables = variablesData.global || {};
+      const profileVariables = variablesData.profiles || {};
+
+      const baseContext = {
+        systemVariables: [],
+        globalVariables: Object.values(globalVariables).filter(
+          v => v.enabled !== false
+        ),
+        profileVariables:
+          targetProfileId === 'unassigned'
+            ? []
+            : Object.values(profileVariables[targetProfileId] || {}).filter(
+                v => v.enabled !== false
+              ),
+        ruleVariables: [],
+        profileId: targetProfileId,
+      };
+
+      await ChromeRulesConverter.updateDynamicRules(
+        isEnabled,
+        rules,
+        targetProfileId,
+        baseContext,
+        settings
+      );
+
+      logger.info(
+        `Dynamic rules and badge updated for profile: ${targetProfileId}`
+      );
+    } catch (error) {
+      logger.error(
+        `Failed to sync dynamic rules and badge for profile ${targetProfileId}:`,
+        error
+      );
     }
   }
 }

@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS = {
     defaultTab: 'rules',
   },
   performance: {
-    maxRules: 100,
+    maxRules: 5000,
     cacheTimeout: 300000, // 5 minutes
     enableMetrics: true,
   },

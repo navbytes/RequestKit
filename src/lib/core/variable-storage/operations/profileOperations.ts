@@ -77,7 +77,7 @@ export async function saveProfileVariable(
       profileVars[variable.id] = profileVariable;
     }
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
 
@@ -124,7 +124,7 @@ export async function saveProfileVariables(
       });
     }
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
 
@@ -156,7 +156,7 @@ export async function deleteProfileVariable(
         delete profileVars[variableId];
       }
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
 
@@ -189,7 +189,7 @@ export async function deleteAllProfileVariables(
     if (variablesData.profiles[profileId]) {
       delete variablesData.profiles[profileId];
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
 

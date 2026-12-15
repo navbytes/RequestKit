@@ -7,12 +7,14 @@ import { QuickRuleForm } from './QuickRuleForm';
 
 interface QuickRuleCreatorProps {
   currentUrl: string;
+  activeProfile?: string;
   onRuleCreated: (rule: HeaderRule) => void;
   onCancel: () => void;
 }
 
 export function QuickRuleCreator({
   currentUrl,
+  activeProfile,
   onRuleCreated,
   onCancel,
 }: Readonly<QuickRuleCreatorProps>) {
@@ -27,7 +29,7 @@ export function QuickRuleCreator({
     isSubmitting,
     domain,
     handleSubmit,
-  } = useQuickRuleCreator(currentUrl, onRuleCreated);
+  } = useQuickRuleCreator(currentUrl, onRuleCreated, activeProfile);
 
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800">

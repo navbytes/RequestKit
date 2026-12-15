@@ -33,11 +33,17 @@ export function usePopupActions(
 ) {
   const calculateActiveRulesCount = (
     rules: HeaderRule[],
-    currentUrl?: string
+    currentUrl?: string,
+    activeProfile?: string
   ) => {
     if (!currentUrl) return 0;
     return rules.filter(rule => {
       if (!rule.enabled) return false;
+      if (activeProfile === 'unassigned') {
+        if (rule.profileId) return false;
+      } else {
+        if (activeProfile && rule.profileId !== activeProfile) return false;
+      }
       try {
         const result = matchURLPattern(currentUrl, rule.pattern);
         return result.matches;
@@ -73,7 +79,7 @@ export function usePopupActions(
 
       setState(prev => ({
         ...prev,
-        enabled: response.enabled || settings?.enabled || true,
+        enabled: response?.enabled ?? settings?.enabled ?? true,
         rules,
         activeRulesCount: 0, // Will be calculated when currentTab is available
         loading: false,
@@ -155,7 +161,8 @@ export function usePopupActions(
         rules: updatedRules,
         activeRulesCount: calculateActiveRulesCount(
           updatedRules,
-          currentTab?.url
+          currentTab?.url,
+          prev.activeProfile
         ),
       }));
 
@@ -193,7 +200,8 @@ export function usePopupActions(
         rules: updatedRules,
         activeRulesCount: calculateActiveRulesCount(
           updatedRules,
-          currentTab?.url
+          currentTab?.url,
+          prev.activeProfile
         ),
       }));
     } catch (error) {
@@ -204,11 +212,16 @@ export function usePopupActions(
 
   const handleQuickRuleCreated = async (rule: HeaderRule) => {
     try {
+      const ruleWithProfile: HeaderRule =
+        rule.profileId !== undefined || state.activeProfile === 'unassigned'
+          ? rule
+          : { ...rule, profileId: state.activeProfile };
+
       // Add the new rule to storage
-      const updatedRules = [...state.rules, rule];
+      const updatedRules = [...state.rules, ruleWithProfile];
       const rulesObject = updatedRules.reduce(
-        (acc, rule) => {
-          acc[rule.id] = rule;
+        (acc, item) => {
+          acc[item.id] = item;
           return acc;
         },
         {} as Record<string, HeaderRule>
@@ -224,7 +237,8 @@ export function usePopupActions(
         rules: updatedRules,
         activeRulesCount: calculateActiveRulesCount(
           updatedRules,
-          currentTab?.url
+          currentTab?.url,
+          prev.activeProfile
         ),
       }));
 
@@ -238,7 +252,7 @@ export function usePopupActions(
       const analyticsMonitor = AnalyticsMonitor.getInstance();
       analyticsMonitor.trackUserAction('rule_created', {
         source: 'popup_quick_creator',
-        ruleId: rule.id,
+        ruleId: ruleWithProfile.id,
       });
     } catch (error) {
       logger.error('Failed to create rule:', error);

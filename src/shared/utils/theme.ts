@@ -45,11 +45,9 @@ export class ThemeManager {
   private async loadThemePreference(): Promise<void> {
     try {
       // First try to load from the old 'theme' key for backward compatibility
-      const themeResult = await ChromeApiUtils.storage.sync.get(['theme']);
+      const themeResult = await ChromeApiUtils.storage.get(['theme']);
       // Then try to load from settings
-      const settingsResult = await ChromeApiUtils.storage.sync.get([
-        'settings',
-      ]);
+      const settingsResult = await ChromeApiUtils.storage.get(['settings']);
 
       // Use theme from settings if available, otherwise fall back to direct theme key
       interface SettingsWithTheme {
@@ -110,12 +108,10 @@ export class ThemeManager {
 
     try {
       // Save theme in both locations for compatibility
-      await ChromeApiUtils.storage.sync.set({ theme });
+      await ChromeApiUtils.storage.set({ theme });
 
       // Also update the theme in settings if settings exist
-      const settingsResult = await ChromeApiUtils.storage.sync.get([
-        'settings',
-      ]);
+      const settingsResult = await ChromeApiUtils.storage.get(['settings']);
       if ((settingsResult as Record<string, unknown>).settings) {
         interface SettingsWithUI {
           ui?: {
@@ -134,7 +130,7 @@ export class ThemeManager {
             theme: theme === 'system' ? 'auto' : theme, // Convert system back to auto for settings
           },
         };
-        await ChromeApiUtils.storage.sync.set({ settings: updatedSettings });
+        await ChromeApiUtils.storage.set({ settings: updatedSettings });
       }
     } catch (error) {
       logger.warn('Failed to save theme preference:', error);

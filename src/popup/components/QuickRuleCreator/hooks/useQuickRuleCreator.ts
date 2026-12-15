@@ -8,7 +8,8 @@ const logger = loggers.shared;
 
 export function useQuickRuleCreator(
   currentUrl: string,
-  onRuleCreated: (rule: HeaderRule) => void
+  onRuleCreated: (rule: HeaderRule) => void,
+  activeProfile?: string
 ) {
   const [ruleName, setRuleName] = useState('');
   const [headerName, setHeaderName] = useState('');
@@ -52,7 +53,7 @@ export function useQuickRuleCreator(
     try {
       const pattern = getPatternFromUrl(currentUrl);
       const newRule: HeaderRule = {
-        id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        id: `rule_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
         name: ruleName.trim() || `${headerName.trim()} @ ${pattern.domain}`,
         pattern,
         headers: [
@@ -65,6 +66,9 @@ export function useQuickRuleCreator(
         ],
         enabled: true,
         priority: 1,
+        ...(activeProfile && activeProfile !== 'unassigned'
+          ? { profileId: activeProfile }
+          : {}),
         createdAt: new Date(),
         updatedAt: new Date(),
       };

@@ -17,9 +17,7 @@ export class StorageUtils {
    */
   static async getRules(): Promise<HeaderRule[]> {
     try {
-      const result = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rulesObject =
         (result as Record<string, unknown>)[STORAGE_KEYS.RULES] || {};
       return Object.values(
@@ -38,9 +36,7 @@ export class StorageUtils {
    */
   static async getRulesObject(): Promise<Record<string, HeaderRule>> {
     try {
-      const result = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       return typeof (result as Record<string, unknown>)[STORAGE_KEYS.RULES] ===
         'object' &&
         (result as Record<string, unknown>)[STORAGE_KEYS.RULES] !== null
@@ -68,7 +64,7 @@ export class StorageUtils {
         {} as Record<string, HeaderRule>
       );
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.RULES]: rulesObject,
       });
 
@@ -87,7 +83,7 @@ export class StorageUtils {
     rulesObject: Record<string, HeaderRule>
   ): Promise<void> {
     try {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.RULES]: rulesObject,
       });
 
@@ -132,9 +128,7 @@ export class StorageUtils {
    */
   static async getSettings(): Promise<ExtensionSettings> {
     try {
-      const result = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.SETTINGS,
-      ]);
+      const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.SETTINGS]);
       return {
         ...DEFAULT_SETTINGS,
         ...(typeof (result as Record<string, unknown>)[
@@ -157,7 +151,7 @@ export class StorageUtils {
    */
   static async saveSettings(settings: ExtensionSettings): Promise<void> {
     try {
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.SETTINGS]: settings,
       });
     } catch (error) {
@@ -207,7 +201,7 @@ export class StorageUtils {
     callback: (changes: Record<string, chrome.storage.StorageChange>) => void
   ): void {
     ChromeApiUtils.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'sync') {
+      if (areaName === 'local') {
         callback(changes);
       }
     });

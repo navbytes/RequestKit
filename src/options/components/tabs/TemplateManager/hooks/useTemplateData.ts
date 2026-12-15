@@ -17,7 +17,7 @@ export function useTemplateData() {
     setIsLoading(true);
     try {
       // Load custom templates from storage
-      const result = (await ChromeApiUtils.storage.sync.get([
+      const result = (await ChromeApiUtils.storage.get([
         'customTemplates',
       ])) as Record<string, unknown>;
       const stored = (result.customTemplates as RuleTemplate[]) || [];

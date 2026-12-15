@@ -746,7 +746,7 @@ export class VariableHandler {
       const profileVariables = variablesData.profiles || {};
 
       // Get active profile
-      const profileData = await ChromeApiUtils.storage.sync.get([
+      const profileData = await ChromeApiUtils.storage.get([
         STORAGE_KEYS.ACTIVE_PROFILE,
       ]);
       const activeProfile =

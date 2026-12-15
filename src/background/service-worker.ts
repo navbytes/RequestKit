@@ -177,6 +177,40 @@ function log(
   }
 }
 
+// Initialization / hydration state for MV3 service worker wakes
+let isInitialized = false;
+let initPromise: Promise<void> | null = null;
+let lastSyncedRulesFingerprint = '';
+
+function computeDynamicRulesFingerprint(): string {
+  return JSON.stringify({
+    isEnabled,
+    activeProfile,
+    rules,
+    globalVariables,
+    profileVariables: profileVariables[activeProfile] || {},
+    maxRules: settings?.performance?.maxRules,
+  });
+}
+
+/**
+ * Ensure service worker in-memory state is hydrated from storage after an MV3 wake.
+ */
+export async function ensureInitialized(): Promise<void> {
+  if (isInitialized) return;
+  if (!initPromise) {
+    initPromise = loadStorageData()
+      .then(() => {
+        isInitialized = true;
+      })
+      .catch(error => {
+        initPromise = null;
+        throw error;
+      });
+  }
+  await initPromise;
+}
+
 // Initialize extension
 ChromeApiUtils.runtime.onInstalled.addListener(
   async (details: chrome.runtime.InstalledDetails) => {
@@ -194,29 +228,18 @@ ChromeApiUtils.runtime.onInstalled.addListener(
       initLogger.info('Extension reason not handled:', details.reason);
     }
 
-    // Set up context menus
-    initLogger.info('Setting up context menus...');
     await ContextMenuManager.setupContextMenus();
 
-    // Load initial data
-    initLogger.info('Loading initial data...');
     await loadStorageData();
+    isInitialized = true;
+    await cleanupProfileRuleReferences();
+    await updateDynamicRules(true);
+    await BadgeManager.updateBadge(isEnabled, rules, activeProfile);
 
-    // Initialize theme
-    initLogger.info('Initializing theme...');
     await BackgroundThemeManager.initializeTheme(settings);
-
-    // Initialize analytics monitoring
-    initLogger.info('Initializing analytics monitoring...');
     analyticsMonitor.initialize();
-
-    // Initialize performance monitoring
-    initLogger.info('Initializing performance monitoring...');
     await PerformanceMonitor.loadMetricsFromStorage();
     PerformanceMonitor.startCacheCleanup();
-
-    // Set up request monitoring for performance tracking
-    initLogger.info('Setting up request monitoring...');
     BackgroundPerformanceTracker.setupRequestMonitoring();
 
     initLogger.info('Extension initialization complete');
@@ -229,7 +252,10 @@ ChromeApiUtils.runtime.onStartup.addListener(async () => {
   initLogger.info('Extension startup triggered');
   log('info', 'RequestKit extension started');
   await loadStorageData();
-  await updateDynamicRules();
+  isInitialized = true;
+  await cleanupProfileRuleReferences();
+  await updateDynamicRules(true);
+  await BadgeManager.updateBadge(isEnabled, rules, activeProfile);
   await BackgroundThemeManager.initializeTheme(settings);
   initLogger.info('Extension startup complete');
 });
@@ -240,31 +266,44 @@ ChromeApiUtils.storage.onChanged.addListener(
     changes: Record<string, chrome.storage.StorageChange>,
     areaName: string
   ) => {
-    if (areaName !== 'sync') return;
+    if (areaName !== 'local') return;
 
+    await ensureInitialized();
     log('debug', 'Storage changed:', changes);
 
-    // Update local state
+    let needsRulesSync = false;
+    let needsBadgeSync = false;
+
     if (changes[STORAGE_KEYS.RULES]) {
       const rulesChange = changes[STORAGE_KEYS.RULES];
-      if (rulesChange && rulesChange.newValue) {
-        rules = rulesChange.newValue;
-        await updateDynamicRules();
+      if (rulesChange && rulesChange.newValue !== undefined) {
+        rules = isHeaderRulesRecord(rulesChange.newValue)
+          ? (rulesChange.newValue as Record<string, HeaderRule>)
+          : {};
+        needsRulesSync = true;
+        needsBadgeSync = true;
+      }
+    }
+
+    if (changes[STORAGE_KEYS.PROFILES]) {
+      const profilesChange = changes[STORAGE_KEYS.PROFILES];
+      if (profilesChange && profilesChange.newValue !== undefined) {
+        profiles = isProfilesRecord(profilesChange.newValue)
+          ? (profilesChange.newValue as Record<string, Profile>)
+          : createDefaultProfilesInline();
       }
     }
 
     if (changes[STORAGE_KEYS.VARIABLES]) {
       const variablesChange = changes[STORAGE_KEYS.VARIABLES];
-      if (variablesChange && variablesChange.newValue) {
-        const variablesData = variablesChange.newValue;
+      if (variablesChange && variablesChange.newValue !== undefined) {
+        const variablesData = isVariablesData(variablesChange.newValue)
+          ? variablesChange.newValue
+          : { global: {}, profiles: {} };
         globalVariables = variablesData.global || {};
         profileVariables = variablesData.profiles || {};
-
-        // Clear variable cache when variables change
         variableCache.clear();
-
-        // Update rules since variable values may have changed
-        await updateDynamicRules();
+        needsRulesSync = true;
 
         log('info', 'Variables updated:', {
           globalCount: Object.keys(globalVariables).length,
@@ -275,47 +314,68 @@ ChromeApiUtils.storage.onChanged.addListener(
 
     if (changes[STORAGE_KEYS.ACTIVE_PROFILE]) {
       const activeProfileChange = changes[STORAGE_KEYS.ACTIVE_PROFILE];
-      if (activeProfileChange && activeProfileChange.newValue) {
+      if (
+        activeProfileChange &&
+        typeof activeProfileChange.newValue === 'string'
+      ) {
         activeProfile = activeProfileChange.newValue;
         log(
           'info',
           `Global activeProfile updated from storage change to: ${activeProfile}`
         );
-        await updateDynamicRules();
+        needsRulesSync = true;
+        needsBadgeSync = true;
       }
     }
 
     if (changes[STORAGE_KEYS.SETTINGS]) {
       const settingsChange = changes[STORAGE_KEYS.SETTINGS];
-      if (settingsChange && settingsChange.newValue) {
-        settings = settingsChange.newValue;
-        isEnabled = settings.enabled;
-        await updateDynamicRules();
+      if (settingsChange && settingsChange.newValue !== undefined) {
+        const nextSettings = isExtensionSettings(settingsChange.newValue)
+          ? { ...DEFAULT_SETTINGS, ...settingsChange.newValue }
+          : DEFAULT_SETTINGS;
+        settings = nextSettings;
+        isEnabled = nextSettings.enabled ?? true;
+        needsRulesSync = true;
+        needsBadgeSync = true;
 
-        // Handle theme changes
-        await BackgroundThemeManager.handleThemeChange(settings.ui.theme);
+        if (nextSettings.ui?.theme) {
+          await BackgroundThemeManager.handleThemeChange(nextSettings.ui.theme);
+        }
       }
     }
 
-    // Update badge
-    await BadgeManager.updateBadge(isEnabled, rules);
+    if (needsRulesSync) {
+      await updateDynamicRules();
+    }
+
+    if (needsBadgeSync) {
+      await BadgeManager.updateBadge(isEnabled, rules, activeProfile);
+      scheduleTabBadgeUpdate(undefined, undefined, 0);
+    }
   }
 );
 
 // Create message handler instance
 const messageHandler = new MessageHandler(
   // Status handlers
-  () => ({
-    enabled: isEnabled,
-    activeProfile,
-    profiles: Object.values(profiles),
-    rules: Object.values(rules),
-    rulesCount: Object.keys(rules).length,
-    activeRulesCount: Object.values(rules).filter(rule => rule.enabled).length,
-    profileRulesCount: Object.values(rules).filter(
-      rule => rule.profileId === activeProfile
-    ).length,
-  }),
+  () => {
+    const profileRules = Object.values(rules).filter(rule =>
+      activeProfile === 'unassigned'
+        ? !rule.profileId
+        : rule.profileId === activeProfile
+    );
+
+    return {
+      enabled: isEnabled,
+      activeProfile,
+      profiles: Object.values(profiles),
+      rules: Object.values(rules),
+      rulesCount: Object.keys(rules).length,
+      activeRulesCount: profileRules.filter(rule => rule.enabled).length,
+      profileRulesCount: profileRules.length,
+    };
+  },
   handleToggleExtension,
   handleTestRule,
   handleExportRules,
@@ -325,22 +385,16 @@ const messageHandler = new MessageHandler(
   handleChangeTheme,
   async (profileId: string): Promise<ExtendedProfileSwitchResult> => {
     try {
-      // Get current rules before switching
-      const rulesData = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
-      const allRules =
-        ((rulesData as Record<string, unknown>)[STORAGE_KEYS.RULES] as Record<
-          string,
-          HeaderRule
-        >) || {};
-
-      // Count rules for previous and new profiles
-      const previousProfileRules = Object.values(allRules).filter(
-        rule => rule.profileId === activeProfile && rule.enabled
+      await ensureInitialized();
+      const previousProfileRules = Object.values(rules).filter(rule =>
+        activeProfile === 'unassigned'
+          ? !rule.profileId && rule.enabled
+          : rule.profileId === activeProfile && rule.enabled
       );
-      const newProfileRules = Object.values(allRules).filter(
-        rule => rule.profileId === profileId && rule.enabled
+      const newProfileRules = Object.values(rules).filter(rule =>
+        profileId === 'unassigned'
+          ? !rule.profileId && rule.enabled
+          : rule.profileId === profileId && rule.enabled
       );
 
       const result = await handleSwitchProfile(profileId);
@@ -366,8 +420,7 @@ const messageHandler = new MessageHandler(
     }
   },
   async () => {
-    // Always get fresh data from storage for GET_PROFILES
-    await loadStorageData();
+    await ensureInitialized();
     return {
       profiles: Object.values(profiles),
       activeProfile,
@@ -501,7 +554,14 @@ ChromeApiUtils.runtime.onMessage.addListener(
     sender: chrome.runtime.MessageSender,
     sendResponse: (response?: unknown) => void
   ) => {
-    messageHandler.handleMessage(message, sender, sendResponse);
+    void ensureInitialized()
+      .then(() => messageHandler.handleMessage(message, sender, sendResponse))
+      .catch(error => {
+        logger.error('Failed to handle runtime message:', error);
+        sendResponse({
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      });
     return true; // Keep message channel open for async responses
   }
 );
@@ -509,6 +569,7 @@ ChromeApiUtils.runtime.onMessage.addListener(
 // Handle context menu clicks
 ChromeApiUtils.contextMenus.onClicked.addListener(
   async (info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => {
+    await ensureInitialized();
     await ContextMenuManager.handleContextMenuClick(
       info,
       tab,
@@ -518,66 +579,157 @@ ChromeApiUtils.contextMenus.onClicked.addListener(
   }
 );
 
+// Coalesced, single-flight tab badge updates (modeled on cookie background SW)
+let tabBadgeTimer: ReturnType<typeof setTimeout> | undefined;
+let tabBadgeRunning = false;
+let tabBadgeRerun = false;
+let pendingTabBadgeTarget: {
+  tabId: number | undefined;
+  url: string | undefined;
+} | null = null;
+
+function scheduleTabBadgeUpdate(
+  tabId?: number,
+  url?: string,
+  delayMs = 0
+): void {
+  pendingTabBadgeTarget = { tabId, url };
+
+  if (tabBadgeTimer !== undefined) {
+    if (delayMs > 0) return;
+    clearTimeout(tabBadgeTimer);
+  }
+
+  tabBadgeTimer = setTimeout(() => {
+    void runTabBadgeUpdate();
+  }, delayMs);
+}
+
+async function runTabBadgeUpdate(): Promise<void> {
+  tabBadgeTimer = undefined;
+  if (tabBadgeRunning) {
+    tabBadgeRerun = true;
+    return;
+  }
+
+  tabBadgeRunning = true;
+  const target = pendingTabBadgeTarget;
+  pendingTabBadgeTarget = null;
+
+  try {
+    await ensureInitialized();
+
+    let resolvedTabId = target?.tabId;
+    let resolvedUrl = target?.url;
+
+    if (resolvedTabId !== undefined && !resolvedUrl) {
+      try {
+        const tab = await ChromeApiUtils.tabs.get(resolvedTabId);
+        resolvedUrl = tab?.url;
+      } catch {
+        // Tab may have closed before the handler ran
+        return;
+      }
+    }
+
+    if (resolvedTabId === undefined) {
+      try {
+        const [activeTab] = await ChromeApiUtils.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        resolvedTabId = activeTab?.id;
+        resolvedUrl = activeTab?.url;
+      } catch {
+        return;
+      }
+    }
+
+    if (resolvedTabId !== undefined && resolvedUrl) {
+      await BadgeManager.updateBadgeForTab(
+        resolvedTabId,
+        resolvedUrl,
+        isEnabled,
+        rules,
+        activeProfile
+      );
+    }
+  } catch (error) {
+    logger.error('Failed to update tab badge:', error);
+  } finally {
+    tabBadgeRunning = false;
+  }
+
+  if (tabBadgeRerun) {
+    tabBadgeRerun = false;
+    const nextTarget = pendingTabBadgeTarget as {
+      tabId: number | undefined;
+      url: string | undefined;
+    } | null;
+    scheduleTabBadgeUpdate(nextTarget?.tabId, nextTarget?.url, 0);
+  }
+}
+
 // Handle tab updates to update badge
 ChromeApiUtils.tabs.onUpdated.addListener(
-  async (
+  (
     tabId: number,
     changeInfo: chrome.tabs.TabChangeInfo,
     tab: chrome.tabs.Tab
   ) => {
     if (changeInfo.status === 'complete' && tab.url) {
-      await BadgeManager.updateBadgeForTab(tabId, tab.url, isEnabled, rules);
+      scheduleTabBadgeUpdate(tabId, tab.url, 150);
     }
   }
 );
 
 // Handle tab activation to update badge
 ChromeApiUtils.tabs.onActivated.addListener(
-  async (activeInfo: chrome.tabs.TabActiveInfo) => {
-    const tab = await ChromeApiUtils.tabs.get(activeInfo.tabId);
-    if (tab.url) {
-      await BadgeManager.updateBadgeForTab(
-        activeInfo.tabId,
-        tab.url,
-        isEnabled,
-        rules
-      );
-    }
+  (activeInfo: chrome.tabs.TabActiveInfo) => {
+    scheduleTabBadgeUpdate(activeInfo.tabId, undefined, 0);
   }
 );
+
+// Handle window focus changes so badge follows the newly focused window's active tab
+if (typeof chrome !== 'undefined' && chrome.windows?.onFocusChanged) {
+  chrome.windows.onFocusChanged.addListener((windowId: number) => {
+    if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+      scheduleTabBadgeUpdate(undefined, undefined, 0);
+    }
+  });
+}
 
 // Clean up stale rule references from profiles
 async function cleanupProfileRuleReferences(): Promise<void> {
   try {
     const [rulesData, profilesData] = await Promise.all([
-      ChromeApiUtils.storage.sync.get([STORAGE_KEYS.RULES]),
-      ChromeApiUtils.storage.sync.get([STORAGE_KEYS.PROFILES]),
+      ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]),
+      ChromeApiUtils.storage.get([STORAGE_KEYS.PROFILES]),
     ]);
 
     if (!isStorageRecord(rulesData) || !isStorageRecord(profilesData)) {
       throw new Error('Invalid storage data format');
     }
 
-    const rules = isHeaderRulesRecord(rulesData[STORAGE_KEYS.RULES])
+    const storedRules = isHeaderRulesRecord(rulesData[STORAGE_KEYS.RULES])
       ? (rulesData[STORAGE_KEYS.RULES] as Record<string, HeaderRule>)
       : {};
 
-    const profiles = isProfilesRecord(profilesData[STORAGE_KEYS.PROFILES])
+    const storedProfiles = isProfilesRecord(profilesData[STORAGE_KEYS.PROFILES])
       ? (profilesData[STORAGE_KEYS.PROFILES] as Record<string, Profile>)
       : {};
 
-    const existingRuleIds = new Set(Object.keys(rules));
+    const existingRuleIds = new Set(Object.keys(storedRules));
     let profilesUpdated = false;
 
-    // Clean up stale rule references from each profile
-    for (const [profileId, profile] of Object.entries(profiles)) {
+    for (const [profileId, profile] of Object.entries(storedProfiles)) {
       if (profile.rules && profile.rules.length > 0) {
         const cleanedRules = profile.rules.filter((ruleId: string) =>
           existingRuleIds.has(ruleId)
         );
 
         if (cleanedRules.length !== profile.rules.length) {
-          profiles[profileId] = {
+          storedProfiles[profileId] = {
             ...profile,
             rules: cleanedRules,
             updatedAt: new Date(),
@@ -590,11 +742,11 @@ async function cleanupProfileRuleReferences(): Promise<void> {
       }
     }
 
-    // Save updated profiles if any changes were made
     if (profilesUpdated) {
-      await ChromeApiUtils.storage.sync.set({
-        [STORAGE_KEYS.PROFILES]: profiles,
+      await ChromeApiUtils.storage.set({
+        [STORAGE_KEYS.PROFILES]: storedProfiles,
       });
+      profiles = storedProfiles;
       logger.info('Profile rule references cleanup completed');
     }
   } catch (error) {
@@ -607,7 +759,7 @@ async function loadStorageData(): Promise<void> {
   const storageLogger = loggers.backgroundStorage;
   try {
     storageLogger.info('Loading storage data...');
-    const data = await ChromeApiUtils.storage.sync.get([
+    const data = await ChromeApiUtils.storage.get([
       STORAGE_KEYS.RULES,
       STORAGE_KEYS.PROFILES,
       STORAGE_KEYS.ACTIVE_PROFILE,
@@ -625,9 +777,10 @@ async function loadStorageData(): Promise<void> {
       : {};
 
     const profilesData = data[STORAGE_KEYS.PROFILES];
-    profiles = isProfilesRecord(profilesData)
-      ? (profilesData satisfies Record<string, Profile>)
-      : createDefaultProfilesInline();
+    profiles =
+      isProfilesRecord(profilesData) && Object.keys(profilesData).length > 0
+        ? (profilesData satisfies Record<string, Profile>)
+        : createDefaultProfilesInline();
 
     const activeProfileData = data[STORAGE_KEYS.ACTIVE_PROFILE];
     activeProfile =
@@ -635,11 +788,13 @@ async function loadStorageData(): Promise<void> {
 
     const settingsData = data[STORAGE_KEYS.SETTINGS];
     settings = isExtensionSettings(settingsData)
-      ? (settingsData satisfies ExtensionSettings)
-      : DEFAULT_SETTINGS;
-    isEnabled = settings.enabled;
+      ? ({
+          ...DEFAULT_SETTINGS,
+          ...settingsData,
+        } satisfies ExtensionSettings)
+      : { ...DEFAULT_SETTINGS };
+    isEnabled = settings.enabled ?? true;
 
-    // Load variables
     const variablesDataRaw = data[STORAGE_KEYS.VARIABLES];
     const variablesData = isVariablesData(variablesDataRaw)
       ? variablesDataRaw
@@ -647,7 +802,6 @@ async function loadStorageData(): Promise<void> {
     globalVariables = variablesData.global || {};
     profileVariables = variablesData.profiles || {};
 
-    // Clear variable cache when storage data is reloaded
     variableCache.clear();
 
     storageLogger.info('Loaded storage data:', {
@@ -656,22 +810,9 @@ async function loadStorageData(): Promise<void> {
       profileVariablesCount: Object.keys(profileVariables).length,
       enabled: isEnabled,
     });
-
-    // Clean up stale rule references from profiles
-    try {
-      await cleanupProfileRuleReferences();
-      storageLogger.info(
-        'Profile rule references cleanup completed on startup'
-      );
-    } catch (error) {
-      logError(
-        storageLogger,
-        'Failed to cleanup profile rule references on startup',
-        error
-      );
-    }
   } catch (error) {
     logError(storageLogger, 'Failed to load storage data', error);
+    throw error;
   }
 }
 
@@ -682,7 +823,6 @@ async function buildVariableContext(requestDetails?: {
   headers?: Record<string, string>;
   tabId?: number;
 }): Promise<VariableContext> {
-  // Ensure we have the latest variables from storage
   let currentGlobalVariables = globalVariables;
   let currentProfileVariables = profileVariables;
   try {
@@ -690,7 +830,6 @@ async function buildVariableContext(requestDetails?: {
     currentGlobalVariables = variablesData.global || {};
     currentProfileVariables = variablesData.profiles || {};
 
-    // Update global state
     globalVariables = currentGlobalVariables;
     profileVariables = currentProfileVariables;
   } catch (error) {
@@ -698,18 +837,17 @@ async function buildVariableContext(requestDetails?: {
   }
 
   const context: VariableContext = {
-    systemVariables: [], // System variables are handled by VariableResolver
+    systemVariables: [],
     globalVariables: Object.values(currentGlobalVariables).filter(
       v => v.enabled !== false
     ),
     profileVariables: Object.values(
       currentProfileVariables[activeProfile] || {}
     ).filter(v => v.enabled !== false),
-    ruleVariables: [], // Rule-specific variables would be added per rule
+    ruleVariables: [],
     profileId: activeProfile,
   };
 
-  // Add request context if available
   if (requestDetails) {
     context.requestContext =
       VariableResolver.buildRequestContext(requestDetails);
@@ -718,11 +856,17 @@ async function buildVariableContext(requestDetails?: {
   return context;
 }
 
-// Update dynamic rules in Chrome
-async function updateDynamicRules(): Promise<void> {
+// Update dynamic rules in Chrome (deduplicated against last synced snapshot)
+async function updateDynamicRules(force = false): Promise<void> {
   try {
-    // Build base variable context (without request details)
     const baseContext = await buildVariableContext();
+    const fingerprint = computeDynamicRulesFingerprint();
+
+    if (!force && fingerprint === lastSyncedRulesFingerprint) {
+      return;
+    }
+
+    lastSyncedRulesFingerprint = fingerprint;
 
     await ChromeRulesConverter.updateDynamicRules(
       isEnabled,
@@ -732,19 +876,26 @@ async function updateDynamicRules(): Promise<void> {
       settings
     );
   } catch (error) {
+    lastSyncedRulesFingerprint = '';
     log('error', 'Failed to update dynamic rules:', error);
   }
 }
 
 // Handler functions that delegate to extracted modules
 async function handleToggleExtension(enabled: boolean): Promise<void> {
+  await ensureInitialized();
   isEnabled = enabled;
-  const newSettings = { ...settings, enabled };
-  await ChromeApiUtils.storage.sync.set({
+  const newSettings: ExtensionSettings = {
+    ...DEFAULT_SETTINGS,
+    ...settings,
+    enabled,
+  };
+  settings = newSettings;
+  await ChromeApiUtils.storage.set({
     [STORAGE_KEYS.SETTINGS]: newSettings,
   });
   await updateDynamicRules();
-  await BadgeManager.updateBadge(isEnabled, rules);
+  await BadgeManager.updateBadge(isEnabled, rules, activeProfile);
   log('info', `Extension ${enabled ? 'enabled' : 'disabled'}`);
 }
 
@@ -769,9 +920,10 @@ async function handleTestRule(rule: HeaderRule, testUrl: string) {
 }
 
 async function handleExportRules() {
-  const data = await ChromeApiUtils.storage.sync.get();
+  await ensureInitialized();
+  const data = await ChromeApiUtils.storage.get();
   return {
-    version: '1.0.0',
+    version: chrome.runtime?.getManifest?.()?.version || '1.0.0',
     exportDate: new Date().toISOString(),
     data: data as Record<string, unknown>,
   };
@@ -787,21 +939,20 @@ async function handleImportRules(_importData: ImportData) {
 }
 
 async function handleGetStats() {
-  const data = await ChromeApiUtils.storage.sync.get([STORAGE_KEYS.STATS]);
+  await ensureInitialized();
+  const data = await ChromeApiUtils.storage.get([STORAGE_KEYS.STATS]);
   const statsData =
     ((data as Record<string, unknown>)[STORAGE_KEYS.STATS] as Record<
       string,
       unknown
     >) || {};
 
-  // Define interface for rule stats
   interface RuleStats {
     matchCount?: number;
     averageExecutionTime?: number;
     errorCount?: number;
   }
 
-  // Calculate stats with proper type handling
   const statsValues = Object.values(statsData) as RuleStats[];
   const totalExecutions = statsValues.reduce((sum, stat) => {
     return sum + (stat.matchCount || 0);
@@ -815,10 +966,12 @@ async function handleGetStats() {
     return sum + (stat.errorCount || 0);
   }, 0);
 
-  // Return formatted stats matching the expected interface
   return {
     totalRules: Object.keys(rules).length,
-    activeRules: Object.values(rules).filter(rule => rule.enabled).length,
+    activeRules: Object.values(rules).filter(
+      rule =>
+        rule.enabled && BadgeManager.matchesActiveProfile(rule, activeProfile)
+    ).length,
     totalExecutions,
     averageExecutionTime:
       statsValues.length > 0 ? totalExecutionTime / statsValues.length : 0,
@@ -828,8 +981,9 @@ async function handleGetStats() {
 
 async function handleRulesUpdated(): Promise<void> {
   await loadStorageData();
+  isInitialized = true;
   await updateDynamicRules();
-  await BadgeManager.updateBadge(isEnabled, rules);
+  await BadgeManager.updateBadge(isEnabled, rules, activeProfile);
 }
 
 async function handleChangeTheme(theme: string): Promise<void> {

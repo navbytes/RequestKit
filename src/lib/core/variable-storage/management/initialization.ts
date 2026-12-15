@@ -49,7 +49,7 @@ export async function resetStorage(): Promise<void> {
  */
 async function saveVariables(data: VariablesData): Promise<void> {
   try {
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: data,
     });
   } catch (error) {

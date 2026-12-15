@@ -16,7 +16,8 @@ const logger = loggers.shared;
 
 export function useTemplateBrowser(
   currentUrl?: string,
-  onTemplateApply?: (rule: HeaderRule) => void
+  onTemplateApply?: (rule: HeaderRule) => void,
+  activeProfile?: string
 ) {
   const [selectedCategory, setSelectedCategory] = useState<string>('popular');
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,7 +63,7 @@ export function useTemplateBrowser(
         : template.pattern?.domain || '*';
 
       const rule: HeaderRule = {
-        id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        id: `rule_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
         name: `${template.name} - ${domain}`,
         pattern: template.pattern || {
           domain,
@@ -72,6 +73,9 @@ export function useTemplateBrowser(
         headers: template.headers?.map(header => ({ ...header })) || [],
         enabled: true,
         priority: 1,
+        ...(activeProfile && activeProfile !== 'unassigned'
+          ? { profileId: activeProfile }
+          : {}),
         createdAt: new Date(),
         updatedAt: new Date(),
       };

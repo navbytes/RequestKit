@@ -10,33 +10,34 @@ on:
         description: 'Release tag to publish (e.g. v1.0.3); empty = latest release'
         required: false
         type: string
+      publish:
+        description: 'Also submit for review (otherwise upload draft only)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: publish-cws
   cancel-in-progress: false
 
 jobs:
   publish:
     name: Upload release zip to the store
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: chrome-web-store
     steps:
       - name: Verify Chrome Web Store credentials
         run: |
           missing=""
+          [ -z "${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}" ] && missing="$missing CWS_SERVICE_ACCOUNT_JSON"
+          [ -z "${{ secrets.CHROME_PUBLISHER_ID }}" ] && missing="$missing CHROME_PUBLISHER_ID"
           [ -z "${{ secrets.CHROME_EXTENSION_ID }}" ] && missing="$missing CHROME_EXTENSION_ID"
-          [ -z "${{ secrets.CHROME_CLIENT_ID }}" ] && missing="$missing CHROME_CLIENT_ID"
-          [ -z "${{ secrets.CHROME_CLIENT_SECRET }}" ] && missing="$missing CHROME_CLIENT_SECRET"
-          [ -z "${{ secrets.CHROME_REFRESH_TOKEN }}" ] && missing="$missing CHROME_REFRESH_TOKEN"
-          if [ -n "$missing" ]; then
-            echo "Missing repository secrets:$missing"
-            echo "See https://github.com/fregante/chrome-webstore-upload-cli#setup"
-            exit 1
-          fi
+          [ -z "$missing" ] || { echo "Missing environment secrets:$missing"; exit 1; }
 
       - name: Resolve release tag
         id: tag
@@ -60,18 +61,50 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-
-      # Upload-only: the draft still has to be submitted for review from
-      # the Chrome Web Store dashboard. Switch to `upload --auto-publish`
-      # once a release cycle has gone through review cleanly.
-      - name: Upload to Chrome Web Store
-        run: npx chrome-webstore-upload-cli@3 upload --source RequestKit_*.zip
+      # JWT bearer grant straight from the key: avoids legacy CWS v1 OAuth
+      # (deprecated Oct 15, 2026) and avoids IAM Credentials API self-token-creator roles.
+      - name: Mint access token
+        id: auth
         env:
+          SA_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+        run: |
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          hdr=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+          claim=$(jq -cn --arg iss "$(jq -r .client_email <<<"$SA_JSON")" --argjson now "$now" \
+            '{iss:$iss,scope:"https://www.googleapis.com/auth/chromewebstore",aud:"https://oauth2.googleapis.com/token",iat:$now,exp:($now+3600)}' | b64)
+          jq -r .private_key <<<"$SA_JSON" > "$RUNNER_TEMP/key.pem"
+          sig=$(printf '%s.%s' "$hdr" "$claim" | openssl dgst -sha256 -sign "$RUNNER_TEMP/key.pem" | b64)
+          rm -f "$RUNNER_TEMP/key.pem"
+          RESP=$(curl -sS https://oauth2.googleapis.com/token \
+            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$hdr.$claim.$sig")
+          TOKEN=$(jq -r '.access_token // empty' <<<"$RESP")
+          [ -n "$TOKEN" ] || { echo "Token exchange failed: $(jq -c 'del(.access_token)' <<<"$RESP")"; exit 1; }
+          echo "::add-mask::$TOKEN"
+          echo "access_token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Chrome Web Store
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
           EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          FILE=$(ls RequestKit_*.zip)
+          CODE=$(curl -sS -o resp.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $TOKEN" -T "$FILE" \
+            "https://chromewebstore.googleapis.com/upload/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:upload")
+          cat resp.json; echo
+          [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ] || { echo "Upload failed HTTP $CODE"; exit 1; }
+
+      - name: Submit for review
+        if: inputs.publish
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+        run: |
+          CODE=$(curl -sS -o resp.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
+            "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:publish")
+          cat resp.json; echo
+          [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ] || { echo "Publish failed HTTP $CODE"; exit 1; }

@@ -62,7 +62,7 @@ export async function saveRuleVariable(
       ruleVars[variable.id] = ruleVariable;
     }
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.VARIABLES]: variablesData,
     });
 
@@ -92,7 +92,7 @@ export async function deleteRuleVariable(
         delete ruleVars[variableId];
       }
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
 
@@ -123,7 +123,7 @@ export async function deleteAllRuleVariables(ruleId: string): Promise<void> {
     if (variablesData.rules[ruleId]) {
       delete variablesData.rules[ruleId];
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.VARIABLES]: variablesData,
       });
 

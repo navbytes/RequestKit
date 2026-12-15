@@ -40,26 +40,36 @@ export function PopupApp() {
     getCurrentTab().then(setCurrentTab);
   }, [getCurrentTab, loadInitialData]);
 
-  // Recalculate active rules count when current tab changes
+  // Recalculate active rules count when current tab, rules, or active profile changes
   useEffect(() => {
-    if (currentTab?.url && state.rules.length > 0) {
-      const activeCount = state.rules.filter((rule: HeaderRule) => {
-        if (!rule.enabled) return false;
-        try {
-          if (!currentTab.url) return false;
-          const result = matchURLPattern(currentTab.url, rule.pattern);
-          return result.matches;
-        } catch {
-          return false;
-        }
-      }).length;
-
-      setState(prev => ({
-        ...prev,
-        activeRulesCount: activeCount,
-      }));
+    if (!currentTab?.url || state.rules.length === 0) {
+      setState(prev =>
+        prev.activeRulesCount === 0 ? prev : { ...prev, activeRulesCount: 0 }
+      );
+      return;
     }
-  }, [currentTab?.url, setState, state.rules]);
+
+    const activeCount = state.rules.filter((rule: HeaderRule) => {
+      if (!rule.enabled) return false;
+      if (state.activeProfile === 'unassigned') {
+        if (rule.profileId) return false;
+      } else {
+        if (rule.profileId !== state.activeProfile) return false;
+      }
+      try {
+        if (!currentTab.url) return false;
+        const result = matchURLPattern(currentTab.url, rule.pattern);
+        return result.matches;
+      } catch {
+        return false;
+      }
+    }).length;
+
+    setState(prev => ({
+      ...prev,
+      activeRulesCount: activeCount,
+    }));
+  }, [currentTab?.url, setState, state.activeProfile, state.rules]);
 
   if (state.loading) {
     return (

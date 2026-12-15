@@ -294,7 +294,7 @@ export class RuleProcessor {
     const profileVariables = variablesData.profiles || {};
 
     // Get active profile
-    const profileData = await ChromeApiUtils.storage.sync.get([
+    const profileData = await ChromeApiUtils.storage.get([
       STORAGE_KEYS.ACTIVE_PROFILE,
     ]);
     const activeProfile =
@@ -624,7 +624,7 @@ export class RuleProcessor {
     try {
       if (matchedRules.length === 0) return;
 
-      const data = await ChromeApiUtils.storage.sync.get([STORAGE_KEYS.STATS]);
+      const data = await ChromeApiUtils.storage.get([STORAGE_KEYS.STATS]);
       const stats =
         ((data as Record<string, unknown>)[STORAGE_KEYS.STATS] as Record<
           string,
@@ -662,7 +662,7 @@ export class RuleProcessor {
           (currentAvg * (count - 1) + executionTime) / count;
       }
 
-      await ChromeApiUtils.storage.sync.set({
+      await ChromeApiUtils.storage.set({
         [STORAGE_KEYS.STATS]: stats,
       });
     } catch (error) {

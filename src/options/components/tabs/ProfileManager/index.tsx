@@ -186,7 +186,7 @@ function useProfileOperations(
       {} as Record<string, HeaderRule>
     );
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.RULES]: rulesObject,
     });
 

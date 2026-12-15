@@ -42,7 +42,7 @@ export function useRuleManagement(
       {} as Record<string, HeaderRule>
     );
 
-    await ChromeApiUtils.storage.sync.set({
+    await ChromeApiUtils.storage.set({
       [STORAGE_KEYS.RULES]: rulesObject,
     });
   }, []);
@@ -51,9 +51,7 @@ export function useRuleManagement(
     setState(prev => ({ ...prev, loading: true, error: null }));
 
     try {
-      const result = await ChromeApiUtils.storage.sync.get([
-        STORAGE_KEYS.RULES,
-      ]);
+      const result = await ChromeApiUtils.storage.get([STORAGE_KEYS.RULES]);
       const rulesObject =
         (result as Record<string, unknown>)[STORAGE_KEYS.RULES] || {};
       const rules = Object.values(rulesObject) as HeaderRule[];

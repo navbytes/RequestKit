@@ -193,6 +193,7 @@ export function PopupContent({
       {currentTab?.url && showQuickCreator && (
         <QuickRuleCreator
           currentUrl={currentTab.url}
+          activeProfile={state.activeProfile}
           onRuleCreated={onQuickRuleCreated}
           onCancel={onCancelQuickCreator}
         />
@@ -201,6 +202,7 @@ export function PopupContent({
       {showTemplateBrowser && (
         <TemplateBrowser
           currentUrl={currentTab?.url || ''}
+          activeProfile={state.activeProfile}
           onTemplateApply={onQuickRuleCreated}
           onClose={onCloseTemplateBrowser}
         />

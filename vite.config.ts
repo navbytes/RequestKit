@@ -25,6 +25,7 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     target: 'es2022',
+    modulePreload: { polyfill: false },
     rollupOptions: {
       input: {
         popup: resolve(__dirname, 'src/popup/index.html'),

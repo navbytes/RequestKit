@@ -1,22 +1,28 @@
-import { Icon } from '@/shared/components/Icon';
+import { FileText, Globe, Plus, Zap } from 'lucide-preact';
+import type { ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { HeaderRule } from '@/shared/types/rules';
-import type { ExtensionSettings } from '@/shared/types/storage';
 
 import { ProfileSwitcher } from '../ProfileSwitcher';
-import { QuickRuleCreator } from '../QuickRuleCreator';
 import { QuickToggle } from '../QuickToggle';
 import { RulesList } from '../RulesList';
-import { TemplateBrowser } from '../TemplateBrowser';
 
-interface PopupState {
-  enabled: boolean;
-  rules: HeaderRule[];
-  activeRulesCount: number;
-  loading: boolean;
-  error: string | null;
-  settings: ExtensionSettings | null;
-  activeProfile: string;
+import type { PopupState } from './hooks/usePopupState';
+
+interface QuickRuleCreatorProps {
+  currentUrl: string;
+  activeProfile?: string;
+  onRuleCreated: (rule: HeaderRule) => void;
+  onCancel: () => void;
+}
+
+interface TemplateBrowserProps {
+  currentUrl?: string;
+  activeProfile?: string;
+  onTemplateApply: (rule: HeaderRule) => void;
+  onClose: () => void;
 }
 
 interface PopupContentProps {
@@ -38,6 +44,11 @@ interface PopupContentProps {
   onProfileChange: (profileId: string) => void;
 }
 
+function isHttpUrl(url?: string): boolean {
+  if (!url) return false;
+  return /^https?:\/\//i.test(url);
+}
+
 export function PopupContent({
   state,
   currentTab,
@@ -57,18 +68,36 @@ export function PopupContent({
   onProfileChange,
 }: Readonly<PopupContentProps>) {
   const { t } = useI18n();
+  const [QuickRuleCreatorComponent, setQuickRuleCreatorComponent] =
+    useState<ComponentType<QuickRuleCreatorProps> | null>(null);
+  const [TemplateBrowserComponent, setTemplateBrowserComponent] =
+    useState<ComponentType<TemplateBrowserProps> | null>(null);
+
+  useEffect(() => {
+    if (showQuickCreator && !QuickRuleCreatorComponent) {
+      void import('../QuickRuleCreator').then(mod => {
+        setQuickRuleCreatorComponent(() => mod.QuickRuleCreator);
+      });
+    }
+  }, [showQuickCreator, QuickRuleCreatorComponent]);
+
+  useEffect(() => {
+    if (showTemplateBrowser && !TemplateBrowserComponent) {
+      void import('../TemplateBrowser').then(mod => {
+        setTemplateBrowserComponent(() => mod.TemplateBrowser);
+      });
+    }
+  }, [showTemplateBrowser, TemplateBrowserComponent]);
 
   // Filter rules based on active profile
   const filteredRules = state.rules.filter(rule => {
     if (state.activeProfile === 'unassigned') {
-      // Show rules without profileId or with empty profileId
       return !rule.profileId || rule.profileId === '';
-    } else {
-      // Show rules that match the active profile
-      return rule.profileId === state.activeProfile;
     }
+    return rule.profileId === state.activeProfile;
   });
 
+  const isWebPage = isHttpUrl(currentTab?.url);
   const isFirstRun = state.rules.length === 0;
   const showOnboarding =
     isFirstRun && !showQuickCreator && !showTemplateBrowser;
@@ -85,47 +114,59 @@ export function PopupContent({
       {!isFirstRun && (
         <ProfileSwitcher
           className="w-full"
+          profiles={state.profiles}
           activeProfile={state.activeProfile}
           onProfileChange={onProfileChange}
         />
       )}
 
+      {!isWebPage && currentTab !== null && (
+        <div
+          className="flex items-start gap-2.5 p-2.5 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300"
+          role="status"
+        >
+          <Globe className="w-4 h-4 shrink-0 mt-0.5 text-gray-500 dark:text-gray-400" />
+          <span>
+            Browser internal page detected. Header rules only run on http/https
+            websites.
+          </span>
+        </div>
+      )}
+
       {showOnboarding && (
         <div className="text-center py-4 space-y-3">
           <div className="mx-auto w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-            <Icon
-              name="zap"
-              className="w-6 h-6 text-primary-600 dark:text-primary-400"
-            />
+            <Zap className="w-6 h-6 text-primary-600 dark:text-primary-400" />
           </div>
           <div>
             <h2 className="font-semibold text-gray-900 dark:text-white">
               {t('popup_onboarding_title')}
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
               {t('popup_onboarding_description')}
             </p>
           </div>
           <button
+            type="button"
             onClick={
-              currentTab?.url
-                ? onCreateRuleForCurrentPage
-                : onOpenAdvancedRuleCreator
+              isWebPage ? onCreateRuleForCurrentPage : onOpenAdvancedRuleCreator
             }
             className="w-full btn btn-primary btn-sm"
           >
-            <Icon name="plus" className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4 mr-2" />
             {t('action_create_rule')}
           </button>
           <div className="flex items-center justify-center gap-3 text-xs">
             <button
+              type="button"
               onClick={onShowTemplateBrowser}
               className="text-primary-600 dark:text-primary-400 hover:underline"
             >
               {t('template_browser_title')}
             </button>
-            <span className="text-gray-300 dark:text-gray-600">·</span>
+            <span className="text-gray-400 dark:text-gray-500">·</span>
             <button
+              type="button"
               onClick={onOpenAdvancedRuleCreator}
               className="text-primary-600 dark:text-primary-400 hover:underline"
             >
@@ -138,7 +179,7 @@ export function PopupContent({
       {!isFirstRun && (
         <RulesList
           rules={filteredRules}
-          currentUrl={currentTab?.url}
+          currentUrl={isWebPage ? currentTab?.url : undefined}
           onToggleRule={onToggleRule}
           onEditRule={onEditRule}
           onDeleteRule={onDeleteRule}
@@ -146,41 +187,42 @@ export function PopupContent({
         />
       )}
 
-      {!isFirstRun && currentTab?.url && !showQuickCreator && (
+      {!isFirstRun && !showQuickCreator && (
         <div className={`${isCompact ? 'space-y-1' : 'space-y-2'}`}>
-          <button
-            onClick={onCreateRuleForCurrentPage}
-            className={`w-full ${isCompact ? 'p-2' : 'p-3'} border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors group`}
-          >
-            <div className="flex items-center justify-center space-x-2 text-gray-600 dark:text-gray-400 group-hover:text-primary-600 dark:group-hover:text-primary-400">
-              <Icon
-                name="plus"
-                className={`${isCompact ? 'w-4 h-4' : 'w-5 h-5'}`}
-              />
-              <span className={`font-medium ${isCompact ? 'text-sm' : ''}`}>
-                {t('popup_quick_rule')}
-              </span>
-            </div>
-            {!isCompact && (
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                {t('popup_quick_rule_description')}
-              </p>
-            )}
-          </button>
+          {isWebPage && (
+            <button
+              type="button"
+              onClick={onCreateRuleForCurrentPage}
+              className={`w-full ${isCompact ? 'p-2' : 'p-3'} border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors group`}
+            >
+              <div className="flex items-center justify-center space-x-2 text-gray-700 dark:text-gray-300 group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                <Plus className={`${isCompact ? 'w-4 h-4' : 'w-5 h-5'}`} />
+                <span className={`font-medium ${isCompact ? 'text-sm' : ''}`}>
+                  {t('popup_quick_rule')}
+                </span>
+              </div>
+              {!isCompact && (
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                  {t('popup_quick_rule_description')}
+                </p>
+              )}
+            </button>
+          )}
 
           <div className={`${isCompact ? 'space-y-1' : 'space-y-2'}`}>
             <button
+              type="button"
               onClick={onShowTemplateBrowser}
               className={`w-full btn btn-outline ${isCompact ? 'btn-xs' : 'btn-sm'}`}
             >
-              <Icon
-                name="file-text"
+              <FileText
                 className={`${isCompact ? 'w-3 h-3' : 'w-4 h-4'} mr-2`}
               />
               {t('template_browser_title')}
             </button>
 
             <button
+              type="button"
               onClick={onOpenAdvancedRuleCreator}
               className={`w-full btn btn-secondary ${isCompact ? 'btn-xs' : 'btn-sm'}`}
             >
@@ -190,18 +232,21 @@ export function PopupContent({
         </div>
       )}
 
-      {currentTab?.url && showQuickCreator && (
-        <QuickRuleCreator
-          currentUrl={currentTab.url}
-          activeProfile={state.activeProfile}
-          onRuleCreated={onQuickRuleCreated}
-          onCancel={onCancelQuickCreator}
-        />
-      )}
+      {isWebPage &&
+        currentTab?.url &&
+        showQuickCreator &&
+        QuickRuleCreatorComponent && (
+          <QuickRuleCreatorComponent
+            currentUrl={currentTab.url}
+            activeProfile={state.activeProfile}
+            onRuleCreated={onQuickRuleCreated}
+            onCancel={onCancelQuickCreator}
+          />
+        )}
 
-      {showTemplateBrowser && (
-        <TemplateBrowser
-          currentUrl={currentTab?.url || ''}
+      {showTemplateBrowser && TemplateBrowserComponent && (
+        <TemplateBrowserComponent
+          currentUrl={isWebPage ? currentTab?.url || '' : ''}
           activeProfile={state.activeProfile}
           onTemplateApply={onQuickRuleCreated}
           onClose={onCloseTemplateBrowser}

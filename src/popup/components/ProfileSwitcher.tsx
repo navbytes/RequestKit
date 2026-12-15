@@ -1,13 +1,14 @@
+import { ChevronDown } from 'lucide-preact';
 import { useState, useEffect } from 'preact/hooks';
 
-import { Icon } from '@/shared/components/Icon';
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { Profile } from '@/shared/types/profiles';
-import { ChromeApiUtils } from '@/shared/utils';
+import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
 
 interface ProfileSwitcherProps {
   className?: string;
+  profiles?: Profile[];
   activeProfile?: string;
   onProfileChange?: (profileId: string) => void;
 }
@@ -32,32 +33,49 @@ const logger = loggers.shared;
 
 export function ProfileSwitcher({
   className = '',
+  profiles: externalProfiles,
   activeProfile: externalActiveProfile,
   onProfileChange,
 }: Readonly<ProfileSwitcherProps>) {
   const { t } = useI18n();
-  const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [profileData, setProfileData] = useState<ProfileData | null>(() =>
+    externalProfiles && externalProfiles.length > 0
+      ? {
+          profiles: externalProfiles,
+          activeProfile: externalActiveProfile || 'dev-profile',
+        }
+      : null
+  );
   const [isLoading, setIsLoading] = useState(false);
 
-  const loadProfiles = async () => {
-    try {
-      const response = (await ChromeApiUtils.runtime.sendMessage({
-        type: 'GET_PROFILES',
-      })) as ProfilesResponse;
-      if (response) {
-        setProfileData({
-          profiles: response.profiles || [],
-          activeProfile: response.activeProfile || 'dev-profile',
-        });
-      }
-    } catch (error) {
-      logger.error('Failed to load profiles:', error);
-    }
-  };
-
   useEffect(() => {
-    loadProfiles();
-  }, []);
+    if (externalProfiles && externalProfiles.length > 0) {
+      setProfileData(prev => ({
+        profiles: externalProfiles,
+        activeProfile:
+          externalActiveProfile || prev?.activeProfile || 'dev-profile',
+      }));
+      return;
+    }
+
+    const loadProfiles = async () => {
+      try {
+        const response = (await ChromeApiUtils.runtime.sendMessage({
+          type: 'GET_PROFILES',
+        })) as ProfilesResponse;
+        if (response) {
+          setProfileData({
+            profiles: response.profiles || [],
+            activeProfile: response.activeProfile || 'dev-profile',
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to load profiles:', error);
+      }
+    };
+
+    void loadProfiles();
+  }, [externalActiveProfile, externalProfiles]);
 
   // Use external activeProfile if provided, otherwise use internal state
   const currentActiveProfile =
@@ -87,7 +105,6 @@ export function ProfileSwitcher({
         // Notify parent component if callback is provided
         onProfileChange?.(profileId);
 
-        // Show success notification
         if (profileId === 'unassigned') {
           logger.info('Switched to view unassigned rules');
         } else {
@@ -153,7 +170,7 @@ export function ProfileSwitcher({
 
             {/* Custom dropdown arrow */}
             <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-              <Icon name="chevron-down" className="w-4 h-4 text-gray-400" />
+              <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             </div>
           </div>
           <span className="flex-1" />

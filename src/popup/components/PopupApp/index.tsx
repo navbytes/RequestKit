@@ -1,7 +1,7 @@
+import { Heart } from 'lucide-preact';
 import { useState, useEffect } from 'preact/hooks';
 
 import { matchURLPattern } from '@/lib/core/pattern-matcher';
-import { Icon } from '@/shared/components/Icon';
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { HeaderRule } from '@/shared/types/rules';
 
@@ -71,21 +71,21 @@ export function PopupApp() {
     }));
   }, [currentTab?.url, setState, state.activeProfile, state.rules]);
 
+  const isCompact = state.settings?.ui?.compactMode || false;
+
   if (state.loading) {
     return (
       <div
-        className={`${state.settings?.ui?.compactMode ? 'w-80 h-80' : 'w-96 h-96'} flex items-center justify-center`}
+        className={`${isCompact ? 'w-80 h-[480px]' : 'w-96 h-[560px]'} flex items-center justify-center bg-white dark:bg-gray-900`}
       >
         <LoadingSpinner />
       </div>
     );
   }
 
-  const isCompact = state.settings?.ui?.compactMode || false;
-
   return (
     <div
-      className={`${isCompact ? 'w-80 max-h-80' : 'w-96 max-h-96'} bg-white dark:bg-gray-900 text-gray-900 dark:text-white`}
+      className={`${isCompact ? 'w-80 h-[480px]' : 'w-96 h-[560px]'} flex flex-col overflow-hidden bg-white dark:bg-gray-900 text-gray-900 dark:text-white`}
     >
       <PopupHeader
         enabled={state.enabled}
@@ -94,42 +94,42 @@ export function PopupApp() {
         onToggleTheme={handleToggleTheme}
       />
 
-      {state.error && (
-        <div className="mx-4 mb-4 p-3 bg-error-50 border border-error-200 rounded-lg text-error-800 text-sm">
-          {state.error}
-        </div>
-      )}
+      <main className="flex-1 min-h-0 overflow-y-auto">
+        {state.error && (
+          <div className="mx-4 mt-3 p-3 bg-error-50 border border-error-200 rounded-lg text-error-800 text-sm">
+            {state.error}
+          </div>
+        )}
 
-      <PopupContent
-        state={state}
-        currentTab={currentTab}
-        showQuickCreator={showQuickCreator}
-        showTemplateBrowser={showTemplateBrowser}
-        isCompact={isCompact}
-        onToggleExtension={handleToggleExtension}
-        onToggleRule={handleToggleRule}
-        onEditRule={handleEditRule}
-        onDeleteRule={handleDeleteRule}
-        onQuickRuleCreated={handleQuickRuleCreated}
-        onCreateRuleForCurrentPage={() => setShowQuickCreator(true)}
-        onOpenAdvancedRuleCreator={openAdvancedRuleCreator}
-        onShowTemplateBrowser={() => setShowTemplateBrowser(true)}
-        onCancelQuickCreator={() => setShowQuickCreator(false)}
-        onCloseTemplateBrowser={() => setShowTemplateBrowser(false)}
-        onProfileChange={handleProfileChange}
-      />
-      <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 text-center">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <PopupContent
+          state={state}
+          currentTab={currentTab}
+          showQuickCreator={showQuickCreator}
+          showTemplateBrowser={showTemplateBrowser}
+          isCompact={isCompact}
+          onToggleExtension={handleToggleExtension}
+          onToggleRule={handleToggleRule}
+          onEditRule={handleEditRule}
+          onDeleteRule={handleDeleteRule}
+          onQuickRuleCreated={handleQuickRuleCreated}
+          onCreateRuleForCurrentPage={() => setShowQuickCreator(true)}
+          onOpenAdvancedRuleCreator={openAdvancedRuleCreator}
+          onShowTemplateBrowser={() => setShowTemplateBrowser(true)}
+          onCancelQuickCreator={() => setShowQuickCreator(false)}
+          onCloseTemplateBrowser={() => setShowTemplateBrowser(false)}
+          onProfileChange={handleProfileChange}
+        />
+      </main>
+
+      <footer className="shrink-0 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 px-4 py-2.5 text-center">
+        <p className="text-xs text-gray-600 dark:text-gray-400">
           {t('popup_footer_license')}
           <br />
           {t('popup_footer_built_with')}&nbsp;
-          <Icon
-            name="heart"
-            className="w-4 h-4 inline mx-1 text-red-500"
-          />{' '}
+          <Heart className="w-3.5 h-3.5 inline mx-1 text-red-500" />{' '}
           {t('popup_footer_developers')}
         </p>
-      </div>
+      </footer>
     </div>
   );
 }

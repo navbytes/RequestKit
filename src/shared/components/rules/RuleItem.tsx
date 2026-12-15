@@ -1,5 +1,5 @@
-import { Icon } from '@/shared/components/Icon';
-import { Badge } from '@/shared/components/ui';
+import { CheckCircle, Edit, Eye, EyeOff, Trash2 } from 'lucide-preact';
+
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { HeaderRule } from '@/shared/types/rules';
 
@@ -24,8 +24,8 @@ export function RuleItem({
 }: Readonly<RuleItemProps>) {
   const { t } = useI18n();
 
-  const formatPattern = (rule: HeaderRule): string => {
-    const { protocol, domain, path } = rule.pattern;
+  const formatPattern = (targetRule: HeaderRule): string => {
+    const { protocol, domain, path } = targetRule.pattern;
     return `${protocol || '*'}://${domain}${path || ''}`;
   };
 
@@ -46,18 +46,21 @@ export function RuleItem({
               {rule.name}
             </h4>
             {isMatching && rule.enabled && (
-              <Badge
-                variant="primary"
-                size={compact ? 'xs' : 'sm'}
-                icon="check"
+              <span
+                className={`inline-flex items-center font-medium rounded-full bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200 ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-xs'}`}
               >
+                <CheckCircle
+                  className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} mr-1`}
+                />
                 {t('status_active')}
-              </Badge>
+              </span>
             )}
             {!rule.enabled && (
-              <Badge variant="secondary" size={compact ? 'xs' : 'sm'}>
+              <span
+                className={`inline-flex items-center font-medium rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200 ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-xs'}`}
+              >
                 {t('common_disabled')}
-              </Badge>
+              </span>
             )}
           </div>
           {!compact && showPattern && (
@@ -71,42 +74,47 @@ export function RuleItem({
             className={`flex items-center ${compact ? 'space-x-0.5' : 'space-x-1'} ml-2`}
           >
             <button
+              type="button"
               onClick={onToggle}
               className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                rule.enabled ? 'text-success-600' : 'text-gray-400'
+                rule.enabled
+                  ? 'text-success-600'
+                  : 'text-gray-500 dark:text-gray-400'
               }`}
               title={rule.enabled ? t('tooltip_disable') : t('tooltip_enable')}
+              aria-label={
+                rule.enabled ? t('tooltip_disable') : t('tooltip_enable')
+              }
             >
-              <Icon
-                name={rule.enabled ? 'eye' : 'eye-off'}
-                className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`}
-              />
+              {rule.enabled ? (
+                <Eye className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`} />
+              ) : (
+                <EyeOff className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`} />
+              )}
             </button>
 
             <button
+              type="button"
               onClick={onEdit}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-primary-600"
               title={t('tooltip_edit')}
+              aria-label={t('tooltip_edit')}
             >
-              <Icon
-                name="edit"
-                className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`}
-              />
+              <Edit className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`} />
             </button>
 
             <button
+              type="button"
               onClick={onDelete}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-error-600"
               title={t('tooltip_delete')}
+              aria-label={t('tooltip_delete')}
             >
-              <Icon
-                name="trash"
-                className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`}
-              />
+              <Trash2 className={`${compact ? 'w-3 h-3' : 'w-4 h-4'}`} />
             </button>
           </div>
           {!compact && (
-            <span className="text-xs text-gray-500 dark:text-gray-500">
+            <span className="text-xs text-gray-600 dark:text-gray-400">
               {rule.headers.length}{' '}
               {rule.headers.length !== 1
                 ? t('common_headers')

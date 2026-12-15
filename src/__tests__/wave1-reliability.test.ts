@@ -262,6 +262,7 @@ describe('Wave 1 Reliability Fixes', () => {
       let state = {
         enabled: true,
         rules: [] as HeaderRule[],
+        profiles: [] as import('@/shared/types/profiles').Profile[],
         activeRulesCount: 0,
         loading: true,
         error: null as string | null,

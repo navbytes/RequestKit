@@ -1,4 +1,3 @@
-import { Badge } from '@/shared/components/ui';
 import { useI18n } from '@/shared/hooks/useI18n';
 
 interface RulesListHeaderProps {
@@ -20,9 +19,9 @@ export function RulesListHeader({
         {t('tab_rules')} ({rulesCount})
       </h3>
       {currentUrl && activeRulesCount > 0 && (
-        <Badge variant="primary" size="sm">
+        <span className="inline-flex items-center font-medium rounded-full bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200 px-2 py-1 text-xs">
           {activeRulesCount} {t('status_active')}
-        </Badge>
+        </span>
       )}
     </div>
   );

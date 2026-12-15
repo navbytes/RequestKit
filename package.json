@@ -22,6 +22,7 @@
     "test:i18n": "vitest run src/__tests__/i18n/",
     "validate-messages": "node scripts/validate-messages.js",
     "check-missing-keys": "node scripts/check-missing-keys.js",
+    "perf:popup": "node scripts/perf-popup-open.mjs",
     "lefthook:install": "lefthook install",
     "lefthook:uninstall": "lefthook uninstall",
     "hooks:skip": "echo 'Use LEFTHOOK=0 or --no-verify to skip hooks in emergency'",

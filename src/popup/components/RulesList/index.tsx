@@ -1,5 +1,6 @@
-import { RuleItem } from '@/shared/components/rules';
-import { EmptyState } from '@/shared/components/ui';
+import { FileText } from 'lucide-preact';
+
+import { RuleItem } from '@/shared/components/rules/RuleItem';
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { HeaderRule } from '@/shared/types/rules';
 
@@ -31,12 +32,17 @@ export function RulesList({
 
   if (rules.length === 0) {
     return (
-      <EmptyState
-        icon="file-text"
-        title={t('rules_empty_state_title')}
-        description={t('rules_empty_description')}
-        className="py-6"
-      />
+      <div className="text-center py-6">
+        <div className="flex justify-center mb-3">
+          <FileText className="w-10 h-10 text-gray-400 dark:text-gray-500" />
+        </div>
+        <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-1">
+          {t('rules_empty_state_title')}
+        </h3>
+        <p className="text-xs text-gray-600 dark:text-gray-400">
+          {t('rules_empty_description')}
+        </p>
+      </div>
     );
   }
 

@@ -4,12 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RequestKit</title>
-    <link rel="stylesheet" href="../styles/globals.css" />
+    <style>
+      /* Placeholder matching .extension-popup so the bubble opens at its
+         final size and theme background before the app CSS and JS load. */
+      html,
+      body {
+        margin: 0;
+        width: 384px;
+        height: 560px;
+        overflow: hidden;
+        background: #ffffff;
+        color: #111827;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #111827;
+          color: #ffffff;
+        }
+      }
+    </style>
   </head>
 
   <body class="extension-popup">
     <div id="popup-root"></div>
-    <script type="module" src="../shared/theme-init.js"></script>
-    <script type="module" src="main.tsx"></script>
+    <script type="module" src="./boot.ts"></script>
   </body>
 </html>

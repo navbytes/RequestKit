@@ -407,7 +407,7 @@
 
 /* Chrome extension specific styles */
 .extension-popup {
-  @apply w-96 max-h-96 overflow-hidden;
+  @apply w-96 h-[560px] m-0 overflow-hidden;
 }
 
 .extension-options {

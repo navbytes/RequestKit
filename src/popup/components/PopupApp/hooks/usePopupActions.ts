@@ -1,25 +1,25 @@
 import { useCallback } from 'preact/hooks';
 
 import { STORAGE_KEYS } from '@/config/constants';
-import { matchURLPattern } from '@/lib/core';
-import { AnalyticsMonitor } from '@/lib/integrations';
+import { matchURLPattern } from '@/lib/core/pattern-matcher';
+import { AnalyticsMonitor } from '@/lib/integrations/analytics-monitor';
+import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
 
-interface PopupState {
-  enabled: boolean;
-  rules: HeaderRule[];
-  activeRulesCount: number;
-  loading: boolean;
-  error: string | null;
-  settings: ExtensionSettings | null;
-  activeProfile: string;
-}
+import type { PopupState } from './usePopupState';
 
 interface StatusResponse {
-  enabled: boolean;
+  enabled?: boolean;
+  profiles?: Profile[];
+  activeProfile?: string;
+}
+
+interface ProfilesResponse {
+  profiles?: Profile[];
+  activeProfile?: string;
 }
 
 // Get logger for this module
@@ -57,35 +57,36 @@ export function usePopupActions(
     try {
       setState(prev => ({ ...prev, loading: true, error: null }));
 
-      // Get status from background script
-      const response = (await ChromeApiUtils.runtime.sendMessage({
-        type: 'GET_STATUS',
-      })) as StatusResponse;
+      const [response, profileResponse, storage] = (await Promise.all([
+        ChromeApiUtils.runtime.sendMessage({
+          type: 'GET_STATUS',
+        }),
+        ChromeApiUtils.runtime.sendMessage({
+          type: 'GET_PROFILES',
+        }),
+        ChromeApiUtils.storage.get([STORAGE_KEYS.RULES, STORAGE_KEYS.SETTINGS]),
+      ])) as [StatusResponse, ProfilesResponse, Record<string, unknown>];
 
-      // Get active profile
-      const profileResponse = (await ChromeApiUtils.runtime.sendMessage({
-        type: 'GET_PROFILES',
-      })) as { profiles: unknown[]; activeProfile: string };
-
-      // Load rules from storage
-      const storage = (await ChromeApiUtils.storage.get([
-        STORAGE_KEYS.RULES,
-        STORAGE_KEYS.SETTINGS,
-      ])) as Record<string, unknown>;
       const rules = Object.values(
-        (storage[STORAGE_KEYS.RULES] as Record<string, HeaderRule>) || {}
+        (storage?.[STORAGE_KEYS.RULES] as Record<string, HeaderRule>) || {}
       ) as HeaderRule[];
-      const settings = storage[STORAGE_KEYS.SETTINGS] as ExtensionSettings;
+      const settings =
+        (storage?.[STORAGE_KEYS.SETTINGS] as ExtensionSettings) || null;
+      const profiles = profileResponse?.profiles || response?.profiles || [];
 
       setState(prev => ({
         ...prev,
         enabled: response?.enabled ?? settings?.enabled ?? true,
         rules,
+        profiles,
         activeRulesCount: 0, // Will be calculated when currentTab is available
         loading: false,
         error: null,
         settings,
-        activeProfile: profileResponse?.activeProfile || 'dev-profile',
+        activeProfile:
+          profileResponse?.activeProfile ||
+          response?.activeProfile ||
+          'dev-profile',
       }));
     } catch (error) {
       logger.error('Failed to load popup data:', error);
@@ -145,8 +146,8 @@ export function usePopupActions(
 
       // Update storage
       const rulesObject = updatedRules.reduce(
-        (acc, rule) => {
-          acc[rule.id] = rule;
+        (acc, item) => {
+          acc[item.id] = item;
           return acc;
         },
         {} as Record<string, HeaderRule>
@@ -184,8 +185,8 @@ export function usePopupActions(
 
       // Update storage
       const rulesObject = updatedRules.reduce(
-        (acc, rule) => {
-          acc[rule.id] = rule;
+        (acc, item) => {
+          acc[item.id] = item;
           return acc;
         },
         {} as Record<string, HeaderRule>
@@ -275,16 +276,16 @@ export function usePopupActions(
   };
 
   const openAdvancedRuleCreator = () => {
-    if (currentTab?.url) {
-      const optionsUrl = ChromeApiUtils.runtime.getURL(
-        'src/options/index.html'
-      );
-      const createUrl = `${optionsUrl}?action=create&url=${encodeURIComponent(
-        currentTab.url
-      )}`;
-      ChromeApiUtils.tabs.create({ url: createUrl });
-      window.close();
-    }
+    const optionsUrl = ChromeApiUtils.runtime.getURL('src/options/index.html');
+    const isWebUrl = Boolean(
+      currentTab?.url && /^https?:\/\//i.test(currentTab.url)
+    );
+    const createUrl =
+      isWebUrl && currentTab?.url
+        ? `${optionsUrl}?action=create&url=${encodeURIComponent(currentTab.url)}`
+        : `${optionsUrl}?action=create`;
+    ChromeApiUtils.tabs.create({ url: createUrl });
+    window.close();
   };
 
   const handleProfileChange = useCallback(

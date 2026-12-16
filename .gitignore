@@ -27,3 +27,6 @@ coverage/
 
 
 temp/
+
+# Store listing raw captures (regenerated via npm run store:screenshots)
+store-listing/source/raw/

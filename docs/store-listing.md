@@ -65,19 +65,26 @@ github.com/navbytes/RequestKit/blob/main/PRIVACY_POLICY.md
 - Category: **Developer Tools**
 - Language: English (Hindi localization ships in-package via `_locales`)
 
-## Screenshots (1280×800, take in light theme, fresh profile)
+## Store Assets (`store-listing/assets/`)
 
-1. **Popup with rules active** — 2–3 rules listed, badge visible on the
-   toolbar icon, one rule marked as matching the current tab. Caption:
-   "See exactly which rules apply to this tab."
-2. **First-run popup** — the single-CTA empty state. Caption: "Your first
-   header in under 30 seconds."
-3. **Quick rule with presets** — preset chips visible, `${uuid()}` in the
-   value field. Caption: "One-click presets and dynamic variables."
-4. **DevTools panel** — request list with matched rules. Caption: "Proof
-   your headers are actually applied."
-5. **Options → Import** — ModHeader file being imported. Caption:
-   "Switching from ModHeader takes one click."
+All Chrome Web Store visual assets are generated reproducibly from the built
+extension (`dist/`) via zero-dependency headless Chrome CDP, ImageMagick, and
+FFmpeg (`npm run build && npm run store:assets`):
+
+- **Screenshots (1280×800, 24-bit PNG, no alpha)** in `store-listing/assets/screenshots/`:
+  1. `01-popup.png` — **Modify HTTP headers in one click**: Add, override, or remove request & response headers natively via Declarative Net Request.
+  2. `02-templates.png` — **Start fast with built-in presets**: Apply CORS, Bearer Auth, or custom User-Agent rules straight from the popup.
+  3. `03-rules-dashboard.png` — **Organize rules across profiles**: Switch cleanly between Dev, Staging, and QA header sets without conflicts.
+  4. `04-dark-mode.png` — **Zero telemetry, 100% open source**: No accounts, no ads, no cloud sync—every rule stays local in your browser.
+  5. `05-variables.png` — **Dynamic variables & ModHeader import**: Reuse tokens across rules and migrate existing ModHeader profiles in seconds.
+- **Promo tiles (24-bit PNG, no alpha)** in `store-listing/assets/promo/`:
+  - `small-tile-440x280.png` (440×280)
+  - `marquee-1400x560.png` (1400×560)
+- **Promo video (1920×1080 H.264 MP4, 30 fps)** in `store-listing/assets/video/`:
+  - `requestkit-promo.mp4`
+
+Regenerate individually with `npm run store:screenshots`, `npm run store:compose`,
+or `npm run store:video` (or all at once via `npm run store:assets`).
 
 ## Promo copy variants (for launch posts)
 
@@ -89,8 +96,11 @@ github.com/navbytes/RequestKit/blob/main/PRIVACY_POLICY.md
 
 ## Listing hygiene checklist
 
+- [x] Five 1280×800 24-bit PNG screenshots generated (`store-listing/assets/screenshots/`)
+- [x] Small (440×280) and marquee (1400×560) promo tiles generated (`store-listing/assets/promo/`)
+- [x] 1080p promo video generated (`store-listing/assets/video/requestkit-promo.mp4`)
 - [ ] Privacy policy URL set (PRIVACY_POLICY.md or a hosted page)
-- [ ] All five screenshots uploaded with captions
+- [ ] All five screenshots and promo tiles uploaded to Chrome Web Store dashboard
 - [ ] "Single purpose" description: "Modify HTTP request/response headers
       on user-defined URL patterns"
 - [ ] Permission justifications filled in (copy from the "why the broad

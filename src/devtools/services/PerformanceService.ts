@@ -1,13 +1,13 @@
 // Performance monitoring service for DevTools
 import type {
+  PerformanceAlert,
+  PerformanceDashboardData,
+  PerformanceExportData,
   PerformanceMetrics,
+  PerformanceThresholds,
+  PerformanceTimeSeriesData,
   RulePerformanceStats,
   SystemPerformanceStats,
-  PerformanceAlert,
-  PerformanceTimeSeriesData,
-  PerformanceDashboardData,
-  PerformanceThresholds,
-  PerformanceExportData,
 } from '../types/performance';
 
 export class PerformanceService {

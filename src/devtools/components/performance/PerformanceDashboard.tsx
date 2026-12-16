@@ -6,12 +6,12 @@ import { loggers } from '@/shared/utils/debug';
 
 import { usePerformanceData } from '../../hooks/usePerformanceData';
 import type {
+  PerformanceAlert,
   PerformanceDashboardData,
   PerformanceThresholds,
-  SystemPerformanceStats,
   PerformanceTimeSeriesData,
   RulePerformanceStats,
-  PerformanceAlert,
+  SystemPerformanceStats,
 } from '../../types/performance';
 
 import { ErrorRateGauge } from './ErrorRateGauge';
@@ -201,7 +201,10 @@ export function PerformanceDashboard({
               <Icon
                 name={
                   tab.icon as
-                    'bar-chart-2' | 'list' | 'alert-triangle' | 'settings'
+                    | 'bar-chart-2'
+                    | 'list'
+                    | 'alert-triangle'
+                    | 'settings'
                 }
                 className="w-4 h-4 mr-2"
               />

@@ -14,9 +14,9 @@ export interface NotificationOptions {
   contextMessage?: string;
   priority?: number;
   eventTime?: number;
-  buttons?: chrome.notifications.ButtonOptions[];
+  buttons?: chrome.notifications.NotificationButton[];
   imageUrl?: string;
-  items?: chrome.notifications.ItemOptions[];
+  items?: chrome.notifications.NotificationItem[];
   progress?: number;
   isClickable?: boolean;
 }

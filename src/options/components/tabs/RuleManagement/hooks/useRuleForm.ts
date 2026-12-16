@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import type { HeaderRule } from '@/shared/types/rules';
 import { loggers } from '@/shared/utils/debug';
 
-import type { RuleFormData, NewHeaderEntry } from '../utils/ruleValidation';
+import type { NewHeaderEntry, RuleFormData } from '../utils/ruleValidation';
 import {
-  DEFAULT_RULE_FORM,
   createFormDataFromRule,
+  DEFAULT_RULE_FORM,
 } from '../utils/ruleValidation';
 
 const logger = loggers.background;

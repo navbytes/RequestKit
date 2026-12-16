@@ -1,5 +1,5 @@
 import { Icon } from '@/shared/components/Icon';
-import { Card, Badge, Button } from '@/shared/components/ui';
+import { Badge, Button, Card } from '@/shared/components/ui';
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { RuleTemplate } from '@/shared/types/templates';
 import { TEMPLATE_CATEGORIES } from '@/shared/types/templates';

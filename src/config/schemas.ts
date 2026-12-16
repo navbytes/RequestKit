@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 import {
-  HEADER_OPERATIONS,
-  CONDITION_TYPES,
   CONDITION_OPERATORS,
+  CONDITION_TYPES,
+  HEADER_OPERATIONS,
   PROTOCOLS,
-  VALIDATION_PATTERNS,
   UI_CONSTANTS,
+  VALIDATION_PATTERNS,
 } from './constants';
 
 // Basic schemas

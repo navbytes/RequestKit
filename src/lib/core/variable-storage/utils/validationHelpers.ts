@@ -6,7 +6,7 @@ import type {
   Variable,
   VariableValidationResult,
 } from '@/shared/types/variables';
-import { VariableScope, VARIABLE_PATTERNS } from '@/shared/types/variables';
+import { VARIABLE_PATTERNS, VariableScope } from '@/shared/types/variables';
 import { loggers } from '@/shared/utils/debug';
 
 // Get variable storage logger

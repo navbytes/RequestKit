@@ -1,4 +1,4 @@
-import type { RuleCondition, ConditionalRule } from '@/shared/types/rules';
+import type { ConditionalRule, RuleCondition } from '@/shared/types/rules';
 
 /**
  * Conditional Rule Engine for evaluating rule conditions

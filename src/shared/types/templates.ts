@@ -2,16 +2,16 @@
 
 import type { ResourceType } from '@/config/constants';
 
-import { IconName } from '../components/Icon';
+import type { IconName } from '../components/Icon';
 
 import type {
-  HeaderEntry,
-  URLPattern,
-  RuleCondition,
-  FileInterception,
-  RuleSchedule,
-  RuleLimits,
   ConditionalLogic,
+  FileInterception,
+  HeaderEntry,
+  RuleCondition,
+  RuleLimits,
+  RuleSchedule,
+  URLPattern,
 } from './rules';
 
 export interface RuleTemplate {

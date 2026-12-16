@@ -4,7 +4,7 @@
  */
 
 import '@testing-library/jest-dom/vitest';
-import { vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 // Chrome API Mock Setup
 const createChromeMock = () => ({

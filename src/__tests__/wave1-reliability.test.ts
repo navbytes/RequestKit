@@ -246,7 +246,11 @@ describe('Wave 1 Reliability Fixes', () => {
         }
       );
 
-      vi.mocked(chrome.storage.local.get).mockImplementation(async keys => {
+      vi.mocked(
+        chrome.storage.local.get as (
+          keys?: unknown
+        ) => Promise<Record<string, unknown>>
+      ).mockImplementation(async keys => {
         if (
           Array.isArray(keys) &&
           keys.includes('__requestkit_sync_migrated_v1')
@@ -397,7 +401,11 @@ describe('Wave 1 Reliability Fixes', () => {
         updatedAt: new Date(),
       };
 
-      vi.mocked(chrome.storage.local.get).mockImplementation(async keys => {
+      vi.mocked(
+        chrome.storage.local.get as (
+          keys?: unknown
+        ) => Promise<Record<string, unknown>>
+      ).mockImplementation(async keys => {
         if (
           Array.isArray(keys) &&
           keys.includes('__requestkit_sync_migrated_v1')

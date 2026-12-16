@@ -3,12 +3,12 @@
  * Manages saved filter presets and quick access
  */
 
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 
 import { loggers } from '@/shared/utils/debug';
 
 import { filterService } from '../services/FilterService';
-import type { FilterPreset, FilterCriteria } from '../types/filtering';
+import type { FilterCriteria, FilterPreset } from '../types/filtering';
 
 interface UseFilterPresetsOptions {
   autoLoad?: boolean;

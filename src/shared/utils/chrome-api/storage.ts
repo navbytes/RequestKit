@@ -9,6 +9,7 @@
 // Get logger for this module
 import { STORAGE_KEYS } from '@/config/constants';
 import { loggers } from '@/shared/utils/debug';
+
 const logger = loggers.shared;
 
 // chrome.storage can reject transiently in MV3 (most often "No SW" when the

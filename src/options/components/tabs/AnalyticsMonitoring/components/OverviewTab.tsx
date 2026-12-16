@@ -1,10 +1,10 @@
 import type {
-  UsageAnalytics,
   OptimizationSuggestion,
+  UsageAnalytics,
 } from '@/lib/integrations/analytics-monitor';
 import { MetricCard } from '@/shared/components/ui';
 
-import { formatDuration, formatBytes } from '../utils/analyticsFormatting';
+import { formatBytes, formatDuration } from '../utils/analyticsFormatting';
 
 import { PerformanceSummaryCard } from './PerformanceSummaryCard';
 import { TopSuggestionsCard } from './TopSuggestionsCard';

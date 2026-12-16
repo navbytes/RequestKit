@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { STORAGE_KEYS } from '@/config/constants';
 import { TabDescription } from '@/shared/components/TabDescription';

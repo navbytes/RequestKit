@@ -3,16 +3,15 @@
  * Follows the same pattern as ChromeApiUtils for consistency
  */
 
-import { SUPPORTED_LOCALES } from '@/config';
-import { type SupportedLocale } from '@/config';
+import { SUPPORTED_LOCALES, type SupportedLocale } from '@/config';
 import { loggers } from '@/shared/utils/debug';
 
 import { LanguageDetector } from './language-detector';
 import { MessageFormatter } from './message-formatter';
 import type {
+  FormatterOptions,
   LocalizationConfig,
   MessageParams,
-  FormatterOptions,
   ValidationResult,
 } from './types';
 import { LocalizationError } from './types';

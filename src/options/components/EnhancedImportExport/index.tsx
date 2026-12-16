@@ -6,7 +6,7 @@ import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
 
 import { ExportSection } from './ExportSection';
-import { ExportOptionsState } from './ExportSection/ExportOptions';
+import type { ExportOptionsState } from './ExportSection/ExportOptions';
 import { useImportExportData } from './hooks/useImportExportData';
 import { useImportExportOperations } from './hooks/useImportExportOperations';
 import { ImportSection } from './ImportSection';

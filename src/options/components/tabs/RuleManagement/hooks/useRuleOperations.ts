@@ -2,10 +2,10 @@ import type { HeaderRule } from '@/shared/types/rules';
 import { loggers } from '@/shared/utils/debug';
 
 import { saveRules } from '../utils/ruleStorage';
-import type { RuleFormData, NewHeaderEntry } from '../utils/ruleValidation';
+import type { NewHeaderEntry, RuleFormData } from '../utils/ruleValidation';
 import {
-  validateRuleForm,
   createRuleFromFormData,
+  validateRuleForm,
 } from '../utils/ruleValidation';
 
 /**

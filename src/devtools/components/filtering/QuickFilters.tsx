@@ -3,7 +3,7 @@
  * One-click common filter combinations
  */
 
-import { Icon, IconName } from '@/shared/components/Icon';
+import { Icon, type IconName } from '@/shared/components/Icon';
 
 import { filterService } from '../../services/FilterService';
 import type { FilterCriteria, QuickFilter } from '../../types/filtering';

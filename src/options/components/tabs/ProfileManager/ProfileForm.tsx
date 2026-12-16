@@ -106,7 +106,10 @@ function BasicProfileInfo({
             value={newProfile.environment}
             onChange={e => {
               const env = (e.target as HTMLSelectElement).value as
-                'development' | 'staging' | 'production' | 'custom';
+                | 'development'
+                | 'staging'
+                | 'production'
+                | 'custom';
               setNewProfile(prev => ({
                 ...prev,
                 environment: env,

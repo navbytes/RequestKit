@@ -1,4 +1,4 @@
-import { Icon, IconName } from '@/shared/components/Icon';
+import { Icon, type IconName } from '@/shared/components/Icon';
 import { useI18n } from '@/shared/hooks/useI18n';
 import type { RuleTemplate } from '@/shared/types/templates';
 

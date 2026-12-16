@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 
 import { STORAGE_KEYS } from '@/config/constants';
 import type { HeaderRule } from '@/shared/types/rules';

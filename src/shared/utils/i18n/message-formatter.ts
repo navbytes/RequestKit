@@ -2,10 +2,10 @@
  * Message formatting utilities for internationalization
  */
 
-import { type SupportedLocale } from '@/config';
+import type { SupportedLocale } from '@/config';
 import { loggers } from '@/shared/utils/debug';
 
-import type { MessageParams, FormatterOptions } from './types';
+import type { FormatterOptions, MessageParams } from './types';
 
 const logger = loggers.shared;
 

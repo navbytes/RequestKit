@@ -3,9 +3,9 @@
  */
 
 import {
-  STORAGE_KEYS,
   DEFAULT_SETTINGS,
   getAppVersion,
+  STORAGE_KEYS,
 } from '@/config/constants';
 import { installDefaultVariables } from '@/lib/core/variable-storage/management/defaultVariables';
 import { initializeVariablesStorage } from '@/lib/core/variable-storage/utils/storageUtils';

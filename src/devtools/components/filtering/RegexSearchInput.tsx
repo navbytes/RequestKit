@@ -3,7 +3,7 @@
  * Input component with regex validation and suggestions
  */
 
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { Icon } from '@/shared/components/Icon';
 import { getInputValue } from '@/shared/utils/form-events';

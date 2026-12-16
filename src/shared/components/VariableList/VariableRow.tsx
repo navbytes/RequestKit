@@ -1,7 +1,7 @@
-import { ReactNode } from 'preact/compat';
+import type { ReactNode } from 'preact/compat';
 
 import { useI18n } from '@/shared/hooks/useI18n';
-import { Variable } from '@/shared/types';
+import type { Variable } from '@/shared/types';
 
 import { Icon } from '../Icon';
 

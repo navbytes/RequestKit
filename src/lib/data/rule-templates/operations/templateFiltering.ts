@@ -104,8 +104,10 @@ export function getUniqueCategories(templates: RuleTemplate[] = []): string[] {
  */
 export function getUniqueTags(templates: RuleTemplate[] = []): string[] {
   const tags = new Set<string>();
-  templates.forEach(template => {
-    template.tags.forEach(tag => tags.add(tag));
-  });
+  for (const template of templates) {
+    for (const tag of template.tags) {
+      tags.add(tag);
+    }
+  }
   return Array.from(tags).sort();
 }

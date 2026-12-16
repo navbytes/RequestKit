@@ -1,6 +1,6 @@
-import { FunctionComponent } from 'preact';
+import type { FunctionComponent } from 'preact';
 
-import { Icon, IconName } from '../Icon';
+import { Icon, type IconName } from '../Icon';
 
 import { Card } from './Card';
 

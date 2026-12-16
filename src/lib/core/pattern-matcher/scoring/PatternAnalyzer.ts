@@ -4,7 +4,7 @@
 
 import type { URLPattern } from '@/shared/types/rules';
 
-import { hasWildcards, countWildcards } from '../utils/wildcardUtils';
+import { countWildcards, hasWildcards } from '../utils/wildcardUtils';
 
 /**
  * Test if a pattern would match any URLs (not too restrictive)

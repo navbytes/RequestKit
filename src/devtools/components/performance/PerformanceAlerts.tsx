@@ -1,7 +1,7 @@
 // Performance alerts component
 import { useState } from 'preact/hooks';
 
-import { Icon, IconName } from '@/shared/components/Icon';
+import { Icon, type IconName } from '@/shared/components/Icon';
 
 import type { PerformanceAlert } from '../../types/performance';
 

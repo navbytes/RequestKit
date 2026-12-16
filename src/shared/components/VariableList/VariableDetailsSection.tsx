@@ -1,5 +1,5 @@
 import { useI18n } from '@/shared/hooks/useI18n';
-import { Variable, VariableScope } from '@/shared/types';
+import { type Variable, VariableScope } from '@/shared/types';
 
 export const VariableDetailsSection = ({
   variable,

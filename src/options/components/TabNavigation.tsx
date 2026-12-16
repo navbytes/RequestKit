@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { Icon, type IconName } from '@/shared/components/Icon';
 import { useI18n } from '@/shared/hooks/useI18n';

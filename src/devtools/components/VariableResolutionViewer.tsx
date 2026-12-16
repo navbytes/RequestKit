@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import type {
-  VariableResolutionTrace,
   VariableDependency,
   VariableDependencyTree,
+  VariableResolutionTrace,
 } from '../types/resolution';
 
 import { ResolutionStepCard } from './ResolutionStepCard';
@@ -17,8 +17,7 @@ interface VariableResolutionViewerProps {
 const extractVariableReferences = (input: string): string[] => {
   const variablePattern = /\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
   const matches: string[] = [];
-  let match;
-  while ((match = variablePattern.exec(input)) !== null) {
+  for (const match of input.matchAll(variablePattern)) {
     if (match[1]) matches.push(match[1]);
   }
   return matches;

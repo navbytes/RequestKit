@@ -1,9 +1,9 @@
 import type { HeaderEntry } from '@/shared/types/rules';
 import { TEMPLATE_CATEGORIES } from '@/shared/types/templates';
 import {
+  createTypedSelectHandler,
   getInputValue,
   getTextAreaValue,
-  createTypedSelectHandler,
 } from '@/shared/utils/form-events';
 
 interface BasicTemplateInfoProps {

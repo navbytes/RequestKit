@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 
 import { Icon } from '@/shared/components/Icon';
 import { TabDescription } from '@/shared/components/TabDescription';
-import { EmptyState, Card } from '@/shared/components/ui';
+import { Card, EmptyState } from '@/shared/components/ui';
 import { VariableForm } from '@/shared/components/VariableForm';
 import { VariableList } from '@/shared/components/VariableList';
 import { useI18n } from '@/shared/hooks/useI18n';

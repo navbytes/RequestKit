@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 
 interface ValidationRule<T> {
   validate: (value: T) => boolean;

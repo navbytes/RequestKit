@@ -1,6 +1,7 @@
 // Mock Chrome APIs for development environment
 
 import { loggers } from '@/shared/utils/debug';
+
 interface MockStorageArea {
   get(keys: string | string[] | null, callback: (result: any) => void): void;
   set(items: Record<string, any>, callback?: () => void): void;

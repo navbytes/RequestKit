@@ -3,18 +3,18 @@
  * Tests template migration, variable resolution, and system integration
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VariableResolver } from '@/lib/core/variable-resolver';
 import { installDefaultVariables } from '@/lib/core/variable-storage/management/defaultVariables';
 import { getGlobalVariables } from '@/lib/core/variable-storage/operations/globalOperations';
 import { BUILT_IN_TEMPLATES } from '@/lib/data/rule-templates';
-import { VariableScope } from '@/shared/types/variables';
 import type {
+  RequestContext,
   Variable,
   VariableContext,
-  RequestContext,
 } from '@/shared/types/variables';
+import { VariableScope } from '@/shared/types/variables';
 import { loggers } from '@/shared/utils/debug';
 
 // Mock the variable storage and resolver modules
@@ -459,12 +459,16 @@ export class VariableIntegrationTester {
 
     if (errors.length > 0) {
       logger.info('\n❌ Errors:');
-      errors.forEach(error => logger.info(`  - ${error}`));
+      for (const error of errors) {
+        logger.info(`  - ${error}`);
+      }
     }
 
     if (warnings.length > 0) {
       logger.info('\n⚠️  Warnings:');
-      warnings.forEach(warning => logger.info(`  - ${warning}`));
+      for (const warning of warnings) {
+        logger.info(`  - ${warning}`);
+      }
     }
 
     return finalResult;

@@ -91,5 +91,5 @@ export interface ExportOptions {
 
 // Re-export rule and profile types for convenience
 import type { Profile, ProfileStats } from './profiles';
-import type { HeaderRule, RuleTemplate, RuleStats } from './rules';
+import type { HeaderRule, RuleStats, RuleTemplate } from './rules';
 import type { Variable } from './variables';

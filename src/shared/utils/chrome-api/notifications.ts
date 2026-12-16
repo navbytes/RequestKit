@@ -8,6 +8,7 @@
 
 // Get logger for this module
 import { loggers } from '@/shared/utils/debug';
+
 const logger = loggers.shared;
 
 export const NotificationsApi = {
@@ -16,7 +17,7 @@ export const NotificationsApi = {
    */
   create(
     notificationId: string,
-    options: chrome.notifications.NotificationOptions<true>
+    options: chrome.notifications.NotificationCreateOptions
   ): void {
     try {
       chrome.notifications.create(notificationId, options);

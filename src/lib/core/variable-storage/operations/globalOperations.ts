@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '@/config/constants';
 import type { Variable } from '@/shared/types/variables';
 import { VariableScope } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
-import { loggers, logError } from '@/shared/utils/debug';
+import { logError, loggers } from '@/shared/utils/debug';
 
 // Get variable storage logger
 const logger = loggers.coreVariableStorage;

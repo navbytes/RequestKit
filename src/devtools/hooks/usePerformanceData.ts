@@ -1,16 +1,16 @@
 // React hook for performance data management
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 
 import { loggers } from '@/shared/utils/debug';
 
 import { performanceService } from '../services/PerformanceService';
 import type {
-  PerformanceDashboardData,
   PerformanceAlert,
+  PerformanceDashboardData,
+  PerformanceThresholds,
+  PerformanceTimeSeriesData,
   RulePerformanceStats,
   SystemPerformanceStats,
-  PerformanceTimeSeriesData,
-  PerformanceThresholds,
 } from '../types/performance';
 
 // Get logger for this module

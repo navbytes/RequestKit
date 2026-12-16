@@ -2,9 +2,9 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 import type {
   FilterableRequest,
-  FilterState,
-  FilterResult,
   FilterCriteria,
+  FilterResult,
+  FilterState,
 } from '../types/filtering';
 import type { VariableResolutionTrace } from '../types/resolution';
 

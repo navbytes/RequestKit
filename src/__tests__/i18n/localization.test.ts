@@ -6,13 +6,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LocalizedStrings } from '@/config/localized-constants';
 import {
   I18nUtils,
-  LocaleManager,
   LanguageDetector,
+  LocaleManager,
   MessageFormatter,
 } from '@/shared/utils/i18n';
 

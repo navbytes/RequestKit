@@ -1,4 +1,4 @@
-import { STORAGE_KEYS, getAppVersion } from '@/config/constants';
+import { getAppVersion, STORAGE_KEYS } from '@/config/constants';
 import {
   convertModHeaderExport,
   isModHeaderExport,

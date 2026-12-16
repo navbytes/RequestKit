@@ -2,8 +2,8 @@
  * Test suite for rule operations including duplicate functionality
  */
 
-import { renderHook, act } from '@testing-library/preact';
-import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
+import { act, renderHook } from '@testing-library/preact';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { useRuleOperations } from '@/options/components/tabs/RuleManagement/hooks/useRuleOperations';
 import type { HeaderRule } from '@/shared/types/rules';
@@ -306,8 +306,9 @@ describe('useRuleOperations - Duplicate Functionality', () => {
     });
 
     it('should handle storage errors gracefully', async () => {
-      const { saveRules } =
-        await import('@/options/components/tabs/RuleManagement/utils/ruleStorage');
+      const { saveRules } = await import(
+        '@/options/components/tabs/RuleManagement/utils/ruleStorage'
+      );
       vi.mocked(saveRules).mockRejectedValueOnce(new Error('Storage error'));
 
       const { result } = renderHook(() =>

@@ -2,8 +2,8 @@
 import type { ResourceType } from '@/config/constants';
 import type {
   HeaderRule,
-  URLPattern,
   RuleCondition,
+  URLPattern,
 } from '@/shared/types/rules';
 import { loggers } from '@/shared/utils/debug';
 

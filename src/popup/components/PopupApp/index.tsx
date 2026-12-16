@@ -1,5 +1,5 @@
 import { Heart } from 'lucide-preact';
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { matchURLPattern } from '@/lib/core/pattern-matcher';
 import { useI18n } from '@/shared/hooks/useI18n';

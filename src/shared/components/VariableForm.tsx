@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { VariableResolver } from '@/lib/core';
 import { FormField } from '@/shared/components/forms/FormField';
@@ -6,8 +6,8 @@ import { Icon } from '@/shared/components/Icon';
 import { Button } from '@/shared/components/ui/Button';
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
-import { VariableScope as VarScope } from '@/shared/types/variables';
 import type { Variable, VariableScope } from '@/shared/types/variables';
+import { VariableScope as VarScope } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
 

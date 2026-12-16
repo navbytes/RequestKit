@@ -3,17 +3,17 @@
  * Manages filter state and provides filtering functionality
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 
 import { loggers } from '@/shared/utils/debug';
 
 import { filterService } from '../services/FilterService';
 import type {
-  FilterCriteria,
   FilterableRequest,
+  FilterCriteria,
+  FilterPreset,
   FilterResult,
   FilterState,
-  FilterPreset,
   QuickFilter,
 } from '../types/filtering';
 

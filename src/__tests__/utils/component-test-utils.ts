@@ -3,18 +3,22 @@
  * Provides custom render functions and helpers for Chrome extension context
  */
 
-import { render, RenderOptions, RenderResult } from '@testing-library/preact';
+import {
+  type RenderOptions,
+  type RenderResult,
+  render,
+} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
-import { h } from 'preact';
 import type { ComponentChildren, VNode } from 'preact';
-import { vi, expect } from 'vitest';
+import { h } from 'preact';
+import { expect, vi } from 'vitest';
 
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
 import type { Variable } from '@/shared/types/variables';
 
 // Re-export testing utilities for convenience
-export { screen, waitFor, within, fireEvent } from '@testing-library/preact';
+export { fireEvent, screen, waitFor, within } from '@testing-library/preact';
 export { userEvent };
 
 /**
@@ -132,12 +136,14 @@ export function createMockTab(
     incognito: false,
     selected: true,
     discarded: false,
+    frozen: false,
     autoDiscardable: true,
     groupId: -1,
     url: 'https://example.com',
     title: 'Example Site',
     favIconUrl: 'https://example.com/favicon.ico',
     status: 'complete',
+    lastAccessed: Date.now(),
     ...overrides,
   };
 }

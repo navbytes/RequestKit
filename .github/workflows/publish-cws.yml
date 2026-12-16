@@ -1,8 +1,8 @@
 name: Publish to Chrome Web Store
 
-# Manual-only by design: releasing to GitHub is automated, but submitting
-# to the Chrome Web Store is a human decision. Trigger this from the
-# Actions tab once a GitHub Release exists.
+# Automatically dispatched by release.yml when a new GitHub Release is created
+# (with publish=true), and also triggerable manually via workflow_dispatch from
+# the Actions tab (for draft uploads or re-submitting a specific release tag).
 on:
   workflow_dispatch:
     inputs:

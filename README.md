@@ -140,10 +140,14 @@ production build on every PR. See [ROADMAP.md](ROADMAP.md) for direction.
 Conventional commits on `main` accumulate into a release PR maintained by
 [release-please](https://github.com/googleapis/release-please) (version
 bump in `package.json` + `manifest.json`, changelog entry). Merging that
-PR triggers the release workflow: tag and GitHub Release with the store
-zip. Chrome Web Store submission is deliberately **manual**: run the
-"Publish to Chrome Web Store" workflow from the Actions tab when ready
-(requires the four `CHROME_*` repository secrets).
+PR triggers `release.yml`, which verifies versions match, builds and tags
+the GitHub Release with the store zip, hands the PR back to
+`release-please`, and automatically dispatches `publish-cws.yml` to upload
+and submit the release to the Chrome Web Store via CWS API v2 (using the
+`chrome-web-store` environment secrets `CWS_SERVICE_ACCOUNT_JSON`,
+`CHROME_PUBLISHER_ID`, and `CHROME_EXTENSION_ID`). Manual
+`workflow_dispatch` on `publish-cws.yml` remains available for draft
+uploads or re-submitting a specific tag.
 
 ### Localization
 

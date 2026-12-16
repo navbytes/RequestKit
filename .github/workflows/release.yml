@@ -22,12 +22,27 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write # create the tag + GitHub Release
+      pull-requests: write # flip release-please autorelease label on merged release PR
+      issues: write # ensure autorelease: tagged label exists
+    outputs:
+      tag: v${{ steps.version.outputs.VERSION }}
+      created: ${{ steps.existing.outputs.EXISTS == 'false' && 'true' || 'false' }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # full history for the changelog compare link
+
+      - name: Verify package.json and manifest.json versions match
+        run: |
+          PKG_VERSION=$(jq -r '.version' package.json)
+          MANIFEST_VERSION=$(jq -r '.version' manifest.json)
+          if [ "$PKG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "::error::Version mismatch: package.json ($PKG_VERSION) != manifest.json ($MANIFEST_VERSION)"
+            exit 1
+          fi
+          echo "Versions match: $MANIFEST_VERSION"
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -117,17 +132,45 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Chrome Web Store submission is deliberately NOT part of this
-      # workflow — it is a manual, human-triggered step. Run the
-      # "Publish to Chrome Web Store" workflow (publish-cws.yml) from the
-      # Actions tab when ready to submit this release to the store.
-      - name: Note manual store publish step
+      # release-please tracks release PRs by label and refuses to open the next
+      # one while a merged release PR is still "autorelease: pending". This repo
+      # sets skip-github-release, so release-please never creates the release and
+      # therefore never flips that label itself — the workflow that does create
+      # the release has to, or subsequent release PRs stay blocked.
+      - name: Hand the release PR back to release-please
         if: steps.existing.outputs.EXISTS == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          {
-            echo "## Next step: Chrome Web Store"
-            echo ""
-            echo "Release v${{ steps.version.outputs.VERSION }} is on GitHub."
-            echo "Store submission is manual: run the **Publish to Chrome Web Store**"
-            echo "workflow from the Actions tab when ready."
-          } >> "$GITHUB_STEP_SUMMARY"
+          gh label create "autorelease: tagged" --repo "$GITHUB_REPOSITORY" \
+            --color ededed --description "Release PR has been tagged" --force >/dev/null
+          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state merged \
+            --label "autorelease: pending" --json number --jq '.[].number')
+          if [ -z "$prs" ]; then
+            echo "No pending release PR to mark."
+          fi
+          for pr in $prs; do
+            echo "Marking PR #$pr as tagged"
+            gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" \
+              --add-label "autorelease: tagged" --remove-label "autorelease: pending"
+          done
+
+  publish:
+    name: Publish to Chrome Web Store
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      # Dispatched, not `uses:`-called: environment secrets arrive empty in a reusable workflow.
+      - name: Dispatch publish-cws and wait
+        run: |
+          gh workflow run publish-cws.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG" -f publish=true
+          sleep 10
+          ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow publish-cws.yml --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run watch "$ID" --repo "$GITHUB_REPOSITORY" --exit-status

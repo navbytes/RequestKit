@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { Icon } from '@/shared/components/Icon';
 import { TabDescription } from '@/shared/components/TabDescription';

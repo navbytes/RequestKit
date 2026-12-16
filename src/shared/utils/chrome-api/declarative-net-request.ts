@@ -8,6 +8,7 @@
 
 // Get logger for this module
 import { loggers } from '@/shared/utils/debug';
+
 const logger = loggers.shared;
 
 export const DeclarativeNetRequestApi = {

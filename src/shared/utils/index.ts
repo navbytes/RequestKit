@@ -1,4 +1,4 @@
 export { ChromeApiUtils } from './chrome-api';
-export { ThemeManager, useTheme, initializeTheme } from './theme';
 export type { Theme } from './theme';
+export { initializeTheme, ThemeManager, useTheme } from './theme';
 export * from './validation';

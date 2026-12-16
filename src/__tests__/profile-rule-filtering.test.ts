@@ -2,7 +2,7 @@
  * Test profile-based rule filtering functionality
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HeaderRule } from '@/shared/types/rules';
 import type { VariableContext } from '@/shared/types/variables';

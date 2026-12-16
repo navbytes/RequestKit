@@ -12,9 +12,9 @@ import { TableHeader } from './TableHeader';
 import { VariableDetailsSection } from './VariableDetailsSection';
 import { VariableMetadataSection } from './VariableMetadataSection';
 import {
+  VariableRowDesktop,
   VariableRowMobile,
   VariableRowTablet,
-  VariableRowDesktop,
 } from './VariableRow';
 
 interface VariableListProps {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';

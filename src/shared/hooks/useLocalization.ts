@@ -3,7 +3,7 @@
  * Provides easy access to i18n functionality
  */
 
-import { type SupportedLocale } from '@/config';
+import type { SupportedLocale } from '@/config';
 import { I18nUtils, type MessageParams } from '@/shared/utils/i18n';
 
 import { loggers } from '../utils/debug';

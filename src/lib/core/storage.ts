@@ -1,4 +1,4 @@
-import { STORAGE_KEYS, DEFAULT_SETTINGS } from '@/config/constants';
+import { DEFAULT_SETTINGS, STORAGE_KEYS } from '@/config/constants';
 import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';

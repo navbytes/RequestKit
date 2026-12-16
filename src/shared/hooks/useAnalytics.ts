@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 
 import { AnalyticsMonitor } from '@/lib/integrations';
 import type {
-  UsageAnalytics,
   OptimizationSuggestion,
+  UsageAnalytics,
 } from '@/lib/integrations/analytics-monitor';
 import { loggers } from '@/shared/utils/debug';
 

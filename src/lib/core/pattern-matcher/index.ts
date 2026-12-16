@@ -3,7 +3,7 @@
  * Provides a clean API for URL pattern matching with modular architecture
  */
 
-import type { URLPattern, PatternMatchResult } from '@/shared/types/rules';
+import type { PatternMatchResult, URLPattern } from '@/shared/types/rules';
 
 // Import all matchers
 import { matchDomain } from './matchers/DomainMatcher';
@@ -17,8 +17,8 @@ import { isPatternTooRestrictive } from './scoring/PatternAnalyzer';
 // Import utilities
 import {
   normalizeURLPattern,
-  patternToString,
   parseURLToPattern,
+  patternToString,
 } from './utils/patternNormalization';
 import { validateURLPattern } from './utils/patternValidation';
 
@@ -79,20 +79,18 @@ export function findBestMatch(
 
 // Re-export all utilities for external use
 export {
-  // Individual matchers
-  matchDomain,
-  matchPath,
-  matchProtocol,
-  matchPort,
-  matchQuery,
-
   // Scoring and analysis
   calculateMatchScore,
   isPatternTooRestrictive,
-
+  // Individual matchers
+  matchDomain,
+  matchPath,
+  matchPort,
+  matchProtocol,
+  matchQuery,
+  normalizeURLPattern,
+  parseURLToPattern,
+  patternToString,
   // Validation and normalization
   validateURLPattern,
-  normalizeURLPattern,
-  patternToString,
-  parseURLToPattern,
 };

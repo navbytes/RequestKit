@@ -2,22 +2,22 @@
  * Runtime message handler for background service worker
  */
 
-import type { ProfileSwitchResult, Profile } from '@/shared/types/profiles';
+import type { Profile, ProfileSwitchResult } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
 import { loggers } from '@/shared/utils/debug';
 
 import type {
-  ExtensionStatus,
   AnalysisResult,
+  ExtensionStatus,
   TestRuleMatchResult,
 } from '../types/background-types';
 import type {
+  ImportData,
+  ModificationData,
+  RequestContext,
+  RequestData,
   RuntimeMessage,
   RuntimeResponse,
-  RequestData,
-  RequestContext,
-  ModificationData,
-  ImportData,
 } from '../types/service-worker';
 
 // Get logger for this module

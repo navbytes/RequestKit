@@ -9,17 +9,17 @@ import { ActionApi } from './action';
 import { ContextMenusApi } from './context-menus';
 import { DeclarativeNetRequestApi } from './declarative-net-request';
 import { NotificationsApi } from './notifications';
-import { typedRuntime, RuntimeApi } from './runtime';
+import { RuntimeApi, typedRuntime } from './runtime';
 import { StorageApi } from './storage';
 import { TabsApi } from './tabs';
 import {
-  TypeGuards,
+  type ChromeMessage,
+  type CreateProfileResponse,
   type ExtensionStatus,
+  type ProfileOperationResponse,
   type ProfilesResponse,
   type RulesResponse,
-  type ProfileOperationResponse,
-  type CreateProfileResponse,
-  type ChromeMessage,
+  TypeGuards,
 } from './types';
 
 export class ChromeApiUtils {
@@ -251,12 +251,12 @@ export class ChromeApiUtils {
   static action = ActionApi;
 }
 
-// Export all types and utilities
-export * from './types';
+export { ActionApi } from './action';
+export { ContextMenusApi } from './context-menus';
+export { DeclarativeNetRequestApi } from './declarative-net-request';
+export { NotificationsApi } from './notifications';
 export { RuntimeApi } from './runtime';
 export { StorageApi } from './storage';
 export { TabsApi } from './tabs';
-export { ContextMenusApi } from './context-menus';
-export { NotificationsApi } from './notifications';
-export { DeclarativeNetRequestApi } from './declarative-net-request';
-export { ActionApi } from './action';
+// Export all types and utilities
+export * from './types';

@@ -2,12 +2,12 @@ import { DEFAULT_SETTINGS } from '@/config/constants';
 import { StorageUtils } from '@/lib/core';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import {
-  loggers,
+  disableDebugLogging,
   enableDebugLogging,
   enableSpecificDebugLogging,
-  disableDebugLogging,
+  loggers,
 } from '@/shared/utils/debug';
-import { ThemeManager, type Theme } from '@/shared/utils/theme';
+import { type Theme, ThemeManager } from '@/shared/utils/theme';
 
 import { resetExtensionData } from '../utils/resetExtensionData';
 

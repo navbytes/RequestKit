@@ -4,8 +4,8 @@
 
 import {
   DEFAULT_SETTINGS,
-  STORAGE_KEYS,
   getAppVersion,
+  STORAGE_KEYS,
 } from '@/config/constants';
 import type { Profile } from '@/shared/types/profiles';
 import type { HeaderRule } from '@/shared/types/rules';
@@ -147,7 +147,8 @@ export class DevToolsHandler {
     const rulesList = Object.values(rulesRecord);
 
     const storedProfiles = storageData[STORAGE_KEYS.PROFILES] as
-      Record<string, Profile> | undefined;
+      | Record<string, Profile>
+      | undefined;
     const profilesRecord =
       storedProfiles && Object.keys(storedProfiles).length > 0
         ? storedProfiles

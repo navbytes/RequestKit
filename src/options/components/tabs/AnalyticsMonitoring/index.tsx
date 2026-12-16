@@ -6,7 +6,7 @@ import { HeaderActions } from './components/HeaderActions';
 import { LoadingState } from './components/LoadingState';
 import { OverviewTab } from './components/OverviewTab';
 import { useAnalyticsData } from './hooks/useAnalyticsData';
-import { exportAnalytics, clearAnalytics } from './utils/analyticsExport';
+import { clearAnalytics, exportAnalytics } from './utils/analyticsExport';
 
 interface AnalyticsMonitoringProps {
   onOptimizationApply?: (suggestion: OptimizationSuggestion) => void;

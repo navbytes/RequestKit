@@ -1,6 +1,6 @@
 // Background service worker for RequestKit Chrome extension
 
-import { STORAGE_KEYS, DEFAULT_SETTINGS } from '@/config/constants';
+import { DEFAULT_SETTINGS, STORAGE_KEYS } from '@/config/constants';
 import { VariableResolver } from '@/lib/core/variable-resolver';
 import { getAllVariables } from '@/lib/core/variable-storage/utils/storageUtils';
 import { AnalyticsMonitor } from '@/lib/integrations/analytics-monitor';
@@ -10,7 +10,7 @@ import type { HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import type { Variable, VariableContext } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
-import { loggers, logError } from '@/shared/utils/debug';
+import { logError, loggers } from '@/shared/utils/debug';
 
 // Import extracted modules
 import { DevToolsHandler } from './handlers/devtools-handler';
@@ -23,18 +23,18 @@ import { ChromeRulesConverter } from './services/chrome-rules-converter';
 import { ContextMenuManager } from './services/context-menu-manager';
 import type { ExtensionStatus } from './types/background-types';
 import type {
-  RuntimeResponse,
-  RequestData,
-  RequestContext,
-  ModificationData,
-  ImportData,
-  ExtendedProfileSwitchResult,
   AnalysisResult,
+  ExtendedProfileSwitchResult,
+  ImportData,
+  ModificationData,
+  RequestContext,
+  RequestData,
+  RuntimeResponse,
   TestRuleMatchResult,
 } from './types/service-worker';
 import {
-  initializeExtension,
   handleExtensionUpdate,
+  initializeExtension,
 } from './utils/initialization';
 import { BackgroundPerformanceTracker } from './utils/performance-tracker';
 import { BackgroundThemeManager } from './utils/theme-manager';
@@ -674,7 +674,7 @@ async function runTabBadgeUpdate(): Promise<void> {
 ChromeApiUtils.tabs.onUpdated.addListener(
   (
     tabId: number,
-    changeInfo: chrome.tabs.TabChangeInfo,
+    changeInfo: chrome.tabs.OnUpdatedInfo,
     tab: chrome.tabs.Tab
   ) => {
     if (changeInfo.status === 'complete' && tab.url) {
@@ -685,7 +685,7 @@ ChromeApiUtils.tabs.onUpdated.addListener(
 
 // Handle tab activation to update badge
 ChromeApiUtils.tabs.onActivated.addListener(
-  (activeInfo: chrome.tabs.TabActiveInfo) => {
+  (activeInfo: chrome.tabs.OnActivatedInfo) => {
     scheduleTabBadgeUpdate(activeInfo.tabId, undefined, 0);
   }
 );

@@ -6,8 +6,8 @@ import {
   SUPPORTED_LOCALES,
   SUPPORTED_LOCALES_DISPLAY_NAMES,
   SUPPORTED_LOCALES_NATIVE_DISPLAY_NAMES,
+  type SupportedLocale,
 } from '@/config';
-import { type SupportedLocale } from '@/config';
 import { loggers } from '@/shared/utils/debug';
 
 import type { LanguageDetectionResult, LocalizationConfig } from './types';
@@ -143,10 +143,13 @@ export class LanguageDetector {
   static async getStoredLanguage(): Promise<SupportedLocale | null> {
     try {
       const result = await chrome.storage.sync.get(this.STORAGE_KEY);
-      const stored = result[this.STORAGE_KEY] satisfies SupportedLocale;
+      const stored = result[this.STORAGE_KEY];
 
-      if (stored && this.isSupportedLocale(stored)) {
-        return stored;
+      if (
+        typeof stored === 'string' &&
+        this.isSupportedLocale(stored as SupportedLocale)
+      ) {
+        return stored as SupportedLocale;
       }
       return null;
     } catch (error) {

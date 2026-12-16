@@ -314,10 +314,7 @@ export function HelpAbout() {
             RequestKit is open source software released under the MIT License.
             <br />
             Built with{' '}
-            <Icon
-              name="heart"
-              className="w-4 h-4 inline mx-1 text-red-500"
-            />{' '}
+            <Icon name="heart" className="w-4 h-4 inline mx-1 text-red-500" />{' '}
             for developers by developers.
           </p>
         </div>

@@ -1,4 +1,4 @@
-import { ReactNode } from 'preact/compat';
+import type { ReactNode } from 'preact/compat';
 import { useState } from 'preact/hooks';
 
 import type {

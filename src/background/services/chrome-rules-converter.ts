@@ -7,7 +7,7 @@ import { performanceService } from '@/devtools/services/PerformanceService';
 import { VariableResolver } from '@/lib/core/variable-resolver';
 import { AnalyticsMonitor } from '@/lib/integrations/analytics-monitor';
 import { PerformanceMonitor } from '@/lib/integrations/performance-monitor';
-import type { HeaderRule, HeaderEntry } from '@/shared/types/rules';
+import type { HeaderEntry, HeaderRule } from '@/shared/types/rules';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import type { VariableContext } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';

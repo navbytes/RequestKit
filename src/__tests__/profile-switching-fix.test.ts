@@ -3,7 +3,7 @@
  * Verifies that the critical profile filtering issue has been resolved
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChromeRulesConverter } from '../background/services/chrome-rules-converter';
 import type { HeaderRule } from '../shared/types/rules';

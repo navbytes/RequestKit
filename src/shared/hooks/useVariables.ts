@@ -1,14 +1,14 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 
 import {
+  deleteGlobalVariable,
   saveGlobalVariable,
   saveGlobalVariables,
-  deleteGlobalVariable,
 } from '@/lib/core/variable-storage/operations/globalOperations';
 import {
+  deleteProfileVariable,
   saveProfileVariable,
   saveProfileVariables,
-  deleteProfileVariable,
 } from '@/lib/core/variable-storage/operations/profileOperations';
 import { getAllVariables } from '@/lib/core/variable-storage/utils/storageUtils';
 import type { Variable, VariableScope } from '@/shared/types/variables';

@@ -3,7 +3,7 @@
  * Multi-select components for various filter criteria
  */
 
-import { ReactNode } from 'preact/compat';
+import type { ReactNode } from 'preact/compat';
 import { useState } from 'preact/hooks';
 
 import { Icon } from '@/shared/components/Icon';
@@ -117,7 +117,8 @@ export function FilterCriteriaSelector({
     } else {
       onChange({
         statusRanges: undefined as
-          Array<{ min: number; max: number }> | undefined,
+          | Array<{ min: number; max: number }>
+          | undefined,
       });
     }
   };

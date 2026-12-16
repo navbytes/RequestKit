@@ -291,8 +291,8 @@ export function usePopupActions(
     const optionsUrl = ChromeApiUtils.runtime.getURL('src/options/index.html');
     const isSafeWebUrl = Boolean(
       !currentTab?.incognito &&
-      currentTab?.url &&
-      /^https?:\/\//i.test(currentTab.url)
+        currentTab?.url &&
+        /^https?:\/\//i.test(currentTab.url)
     );
     const createUrl =
       isSafeWebUrl && currentTab?.url

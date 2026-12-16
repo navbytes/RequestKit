@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 
 import { BUILT_IN_TEMPLATES } from '@/lib/data/rule-templates';
 import type { RuleTemplate } from '@/shared/types/templates';

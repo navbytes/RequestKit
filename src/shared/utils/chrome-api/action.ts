@@ -8,6 +8,7 @@
 
 // Get logger for this module
 import { loggers } from '@/shared/utils/debug';
+
 const logger = loggers.shared;
 
 export const ActionApi = {
@@ -27,7 +28,7 @@ export const ActionApi = {
    * Set badge background color
    */
   async setBadgeBackgroundColor(
-    details: chrome.action.BadgeBackgroundColorDetails
+    details: chrome.action.BadgeColorDetails
   ): Promise<void> {
     try {
       await chrome.action.setBadgeBackgroundColor(details);

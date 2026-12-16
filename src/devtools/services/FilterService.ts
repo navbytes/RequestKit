@@ -6,14 +6,14 @@
 import { loggers } from '@/shared/utils/debug';
 
 import type {
-  FilterCriteria,
   FilterableRequest,
-  FilterResult,
-  FilterPreset,
-  RegexSearchPattern,
-  FilterValidation,
+  FilterCriteria,
   FilterPerformanceMetrics,
+  FilterPreset,
+  FilterResult,
+  FilterValidation,
   QuickFilter,
+  RegexSearchPattern,
 } from '../types/filtering';
 
 // Get logger for this module

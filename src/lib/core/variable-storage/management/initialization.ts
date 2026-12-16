@@ -7,13 +7,12 @@ import type { Variable } from '@/shared/types/variables';
 import { VariableScope } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
-
+import type { VariablesData } from '../utils/storageUtils';
 import {
+  clearAllVariables,
   getAllVariables,
   initializeVariablesStorage,
-  clearAllVariables,
 } from '../utils/storageUtils';
-import type { VariablesData } from '../utils/storageUtils';
 
 // Get variable storage logger
 const logger = loggers.coreVariableStorage;

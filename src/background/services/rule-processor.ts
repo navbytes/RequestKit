@@ -6,22 +6,22 @@ import { STORAGE_KEYS } from '@/config/constants';
 import { VariableResolver } from '@/lib/core/variable-resolver';
 import { getAllVariables } from '@/lib/core/variable-storage/utils/storageUtils';
 import type { HeaderRule, RuleCondition } from '@/shared/types/rules';
-import type { VariableContext, Variable } from '@/shared/types/variables';
+import type { Variable, VariableContext } from '@/shared/types/variables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
 
 import type {
-  RequestData,
   AnalysisResult,
-  TestRuleMatchResult,
-  MatchedRule,
-  HeaderModification,
-  RuleMatchResult,
-  UrlPattern,
-  UrlMatchResult,
   DomainMatchResult,
+  HeaderModification,
+  MatchedRule,
   PathMatchResult,
   QueryMatchResult,
+  RequestData,
+  RuleMatchResult,
+  TestRuleMatchResult,
+  UrlMatchResult,
+  UrlPattern,
 } from '../types/service-worker';
 
 // Get logger for this module

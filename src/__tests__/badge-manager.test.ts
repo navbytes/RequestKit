@@ -132,7 +132,11 @@ describe('BadgeManager.updateBadge', () => {
   });
 
   it('sets OFF badge and clears per-tab overrides when disabled', async () => {
-    vi.mocked(chrome.tabs.query).mockResolvedValueOnce([
+    vi.mocked(
+      chrome.tabs.query as (
+        queryInfo: chrome.tabs.QueryInfo
+      ) => Promise<chrome.tabs.Tab[]>
+    ).mockResolvedValueOnce([
       { id: 10, url: 'https://api.example.com/' } as chrome.tabs.Tab,
     ]);
 

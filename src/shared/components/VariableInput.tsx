@@ -1,5 +1,5 @@
 import type { RefObject } from 'preact';
-import { useState, useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { VariableResolver } from '@/lib/core';
 import { Icon } from '@/shared/components/Icon';
@@ -233,37 +233,50 @@ export function VariableInput({
     setTimeout(() => setShowAutocomplete(false), 150);
   };
 
-  const InputComponent = multiline ? 'textarea' : 'input';
+  const handleFocus = () => {
+    // Re-check for autocomplete on focus
+    const textBeforeCursor = value.substring(0, cursorPosition);
+    const match = textBeforeCursor.match(/\$\{([^}]*)$/);
+    if (match && match[1] !== undefined) {
+      const query = match[1];
+      const items = getAutocompleteItems(query);
+      setAutocompleteItems(items);
+      setShowAutocomplete(items.length > 0);
+    }
+  };
+
+  const inputClassName = `input ${className} ${validationErrors.length > 0 ? 'border-red-500' : ''}`;
 
   return (
     <div className="relative">
       <div className="relative">
-        <InputComponent
-          ref={
-            inputRef as RefObject<HTMLInputElement> &
-              RefObject<HTMLTextAreaElement>
-          }
-          type={multiline ? undefined : 'text'}
-          value={value}
-          onInput={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          onFocus={() => {
-            // Re-check for autocomplete on focus
-            const textBeforeCursor = value.substring(0, cursorPosition);
-            const match = textBeforeCursor.match(/\$\{([^}]*)$/);
-            if (match && match[1] !== undefined) {
-              const query = match[1];
-              const items = getAutocompleteItems(query);
-              setAutocompleteItems(items);
-              setShowAutocomplete(items.length > 0);
-            }
-          }}
-          placeholder={placeholder}
-          className={`input ${className} ${validationErrors.length > 0 ? 'border-red-500' : ''}`}
-          disabled={disabled}
-          rows={multiline ? rows : undefined}
-        />
+        {multiline ? (
+          <textarea
+            ref={inputRef as RefObject<HTMLTextAreaElement>}
+            value={value}
+            onInput={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            className={inputClassName}
+            disabled={disabled}
+            rows={rows}
+          />
+        ) : (
+          <input
+            ref={inputRef as RefObject<HTMLInputElement>}
+            type="text"
+            value={value}
+            onInput={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            className={inputClassName}
+            disabled={disabled}
+          />
+        )}
 
         {/* Variable syntax indicator */}
         <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">

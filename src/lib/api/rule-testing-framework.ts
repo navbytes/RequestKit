@@ -4,11 +4,11 @@ import {
   type RuleEvaluationContext,
 } from '@/lib/engines/conditional-rule-engine';
 import type {
-  HeaderRule,
   ConditionalRule,
+  HeaderEntry,
+  HeaderRule,
   RuleTestResult,
   URLPattern,
-  HeaderEntry,
 } from '@/shared/types/rules';
 
 /**

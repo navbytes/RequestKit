@@ -3,7 +3,7 @@
  * Provides regex pattern validation and search functionality
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 
 import { loggers } from '@/shared/utils/debug';
 

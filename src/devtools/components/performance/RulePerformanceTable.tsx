@@ -1,7 +1,7 @@
 // Rule performance table component
-import { useState, useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 
-import { Icon, IconName } from '@/shared/components/Icon';
+import { Icon, type IconName } from '@/shared/components/Icon';
 
 import type { RulePerformanceStats } from '../../types/performance';
 

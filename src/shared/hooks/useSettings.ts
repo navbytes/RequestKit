@@ -1,9 +1,9 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 
 import { StorageUtils } from '@/lib/core';
 import type { ExtensionSettings } from '@/shared/types/storage';
 import { loggers } from '@/shared/utils/debug';
-import { ThemeManager, type Theme } from '@/shared/utils/theme';
+import { type Theme, ThemeManager } from '@/shared/utils/theme';
 
 interface SettingsState {
   settings: ExtensionSettings;

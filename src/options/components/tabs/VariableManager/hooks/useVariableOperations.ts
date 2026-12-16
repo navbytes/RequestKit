@@ -1,16 +1,16 @@
 import {
+  deleteGlobalVariable,
   saveGlobalVariable,
   saveGlobalVariables,
-  deleteGlobalVariable,
 } from '@/lib/core/variable-storage/operations/globalOperations';
 import {
+  deleteProfileVariable,
   saveProfileVariable,
   saveProfileVariables,
-  deleteProfileVariable,
 } from '@/lib/core/variable-storage/operations/profileOperations';
 import {
-  saveRuleVariable,
   deleteRuleVariable,
+  saveRuleVariable,
 } from '@/lib/core/variable-storage/operations/ruleOperations';
 import type { Variable } from '@/shared/types/variables';
 

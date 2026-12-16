@@ -473,10 +473,23 @@ export class PerformanceMonitor {
   static async loadMetricsFromStorage(): Promise<void> {
     try {
       if (typeof chrome !== 'undefined' && chrome.storage) {
-        const result = await chrome.storage.local.get([
+        const result = (await chrome.storage.local.get([
           'performanceMetrics',
           'performanceCacheStats',
-        ]);
+        ])) as {
+          performanceMetrics?: Omit<
+            PerformanceMetrics,
+            'ruleExecutionTimes' | 'lastUpdated'
+          > & {
+            ruleExecutionTimes?: Record<string, RulePerformanceMetrics>;
+            lastUpdated: string | number | Date;
+          };
+          performanceCacheStats?: {
+            hits: number;
+            misses: number;
+            size: number;
+          };
+        };
 
         if (result.performanceMetrics) {
           const storedMetrics = result.performanceMetrics;

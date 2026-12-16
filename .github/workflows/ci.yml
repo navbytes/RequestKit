@@ -73,11 +73,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: ESLint
-        run: npm run lint
-
-      - name: Prettier
-        run: npm run format:check
+      - name: Biome (lint & format)
+        run: npm run check:ci
 
       - name: TypeScript
         run: npm run type-check

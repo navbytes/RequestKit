@@ -1,5 +1,5 @@
 // Advanced DevTools integration for RequestKit
-import type { HeaderRule, HeaderEntry } from '@/shared/types/rules';
+import type { HeaderEntry, HeaderRule } from '@/shared/types/rules';
 
 // DevTools API type definitions
 interface DevToolsNetworkRequest {

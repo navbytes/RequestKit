@@ -1,18 +1,18 @@
 import {
-  VALIDATION_PATTERNS,
   ERROR_MESSAGES,
   UI_CONSTANTS,
+  VALIDATION_PATTERNS,
 } from '@/config/constants';
 import {
+  RuleConditionSchema,
   validateRule,
   validateTemplate,
-  RuleConditionSchema,
 } from '@/config/schemas';
 import type {
   HeaderRule,
+  RuleCondition,
   RuleTemplate,
   URLPattern,
-  RuleCondition,
 } from '@/types/rules';
 
 /**

@@ -3,7 +3,7 @@ import { StorageUtils } from '@/lib/core';
 import { installDefaultVariables } from '@/lib/core/variable-storage/management/defaultVariables';
 import { ChromeApiUtils } from '@/shared/utils/chrome-api';
 import { loggers } from '@/shared/utils/debug';
-import { ThemeManager, type Theme } from '@/shared/utils/theme';
+import { type Theme, ThemeManager } from '@/shared/utils/theme';
 
 /**
  * Reset all extension data to defaults

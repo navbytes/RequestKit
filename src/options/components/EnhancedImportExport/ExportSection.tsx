@@ -1,9 +1,9 @@
-import { Dispatch, StateUpdater } from 'preact/hooks';
+import type { Dispatch, StateUpdater } from 'preact/hooks';
 
 import { ExportButtons } from './ExportSection/ExportButtons';
 import {
   ExportOptions,
-  ExportOptionsState,
+  type ExportOptionsState,
 } from './ExportSection/ExportOptions';
 import { LastExportInfo } from './ExportSection/LastExportInfo';
 

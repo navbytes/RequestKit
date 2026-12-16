@@ -14,42 +14,42 @@ import { DEBUG_TEMPLATES } from './categories/debugTemplates';
 import { SECURITY_TEMPLATES } from './categories/securityTemplates';
 // Import operations
 import {
-  getTemplatesByCategory,
-  getPopularTemplates,
-  getTemplatesByTags,
   getBuiltInTemplates,
   getCustomTemplates,
-  getTemplatesByType,
+  getPopularTemplates,
   getRecentTemplates,
   getTemplatesByAuthor,
+  getTemplatesByCategory,
+  getTemplatesByTags,
+  getTemplatesByType,
   getUniqueCategories,
   getUniqueTags,
 } from './operations/templateFiltering';
 import {
-  searchTemplates,
   advancedSearchTemplates,
   getSearchSuggestions,
+  searchTemplates,
 } from './operations/templateSearch';
 import {
-  validateTemplate,
-  validateTemplates,
   checkDuplicateIds,
   type TemplateValidationResult,
+  validateTemplate,
+  validateTemplates,
 } from './operations/templateValidation';
 // Import utilities
 import {
-  TEMPLATE_CATEGORIES,
-  TEMPLATE_TYPES,
-  DEFAULT_TEMPLATE_CONFIG,
-  TEMPLATE_LIMITS,
   COMMON_TAGS,
+  DEFAULT_TEMPLATE_CONFIG,
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_LIMITS,
+  TEMPLATE_TYPES,
 } from './utils/templateConstants';
 import {
   cloneTemplate,
-  mergeTemplateHeaders,
   extractTemplateVariables,
-  templateUsesVariables,
   generateTemplateSummary,
+  mergeTemplateHeaders,
+  templateUsesVariables,
 } from './utils/templateUtils';
 
 /**
@@ -65,51 +65,44 @@ export const BUILT_IN_TEMPLATES: RuleTemplate[] = [
 ];
 
 // Re-export all operations for backward compatibility
+// Re-export individual template categories
 export {
-  // Search operations
-  searchTemplates,
+  ADVANCED_TEMPLATES,
+  API_TEMPLATES,
+  AUTH_TEMPLATES,
   advancedSearchTemplates,
-  getSearchSuggestions,
-
-  // Filtering operations
-  getTemplatesByCategory,
-  getPopularTemplates,
-  getTemplatesByTags,
+  COMMON_TAGS,
+  CORS_TEMPLATES,
+  checkDuplicateIds,
+  // Utility functions
+  cloneTemplate,
+  DEBUG_TEMPLATES,
+  DEFAULT_TEMPLATE_CONFIG,
+  extractTemplateVariables,
+  generateTemplateSummary,
   getBuiltInTemplates,
   getCustomTemplates,
-  getTemplatesByType,
+  getPopularTemplates,
   getRecentTemplates,
+  getSearchSuggestions,
   getTemplatesByAuthor,
+  // Filtering operations
+  getTemplatesByCategory,
+  getTemplatesByTags,
+  getTemplatesByType,
   getUniqueCategories,
   getUniqueTags,
-
+  mergeTemplateHeaders,
+  SECURITY_TEMPLATES,
+  // Search operations
+  searchTemplates,
+  // Constants
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_LIMITS,
+  TEMPLATE_TYPES,
+  type TemplateValidationResult,
+  templateUsesVariables,
   // Validation operations
   validateTemplate,
   validateTemplates,
-  checkDuplicateIds,
-  type TemplateValidationResult,
-
-  // Utility functions
-  cloneTemplate,
-  mergeTemplateHeaders,
-  extractTemplateVariables,
-  templateUsesVariables,
-  generateTemplateSummary,
-
-  // Constants
-  TEMPLATE_CATEGORIES,
-  TEMPLATE_TYPES,
-  DEFAULT_TEMPLATE_CONFIG,
-  TEMPLATE_LIMITS,
-  COMMON_TAGS,
-};
-
-// Re-export individual template categories
-export {
-  CORS_TEMPLATES,
-  AUTH_TEMPLATES,
-  SECURITY_TEMPLATES,
-  DEBUG_TEMPLATES,
-  API_TEMPLATES,
-  ADVANCED_TEMPLATES,
 };

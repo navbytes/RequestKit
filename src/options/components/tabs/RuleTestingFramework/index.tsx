@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import {
+  type AutomatedTestResult,
+  type PerformanceAnalysis,
+  type RuleConflict,
   RuleTestingFramework,
   type TestContext,
-  type RuleConflict,
-  type PerformanceAnalysis,
-  type AutomatedTestResult,
 } from '@/lib/api';
-import { Icon, IconName } from '@/shared/components/Icon';
+import { Icon, type IconName } from '@/shared/components/Icon';
 import { TabDescription } from '@/shared/components/TabDescription';
 import type { HeaderRule, RuleTestResult } from '@/shared/types/rules';
 import { loggers } from '@/shared/utils/debug';

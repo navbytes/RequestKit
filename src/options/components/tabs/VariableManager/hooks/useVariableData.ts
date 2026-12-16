@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { getStorageStatistics } from '@/lib/core/variable-storage/queries/storageStats';
 import { getAllVariables } from '@/lib/core/variable-storage/utils/storageUtils';

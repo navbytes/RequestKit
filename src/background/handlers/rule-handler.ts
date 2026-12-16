@@ -9,8 +9,8 @@ import { loggers } from '@/shared/utils/debug';
 
 import { RuleProcessor } from '../services/rule-processor';
 import type {
-  RequestData,
   AnalysisResult,
+  RequestData,
   TestRuleMatchResult,
 } from '../types/background-types';
 

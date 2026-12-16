@@ -60,9 +60,11 @@ export const filterVariables = (
  */
 export const getAllTags = (variables: Variable[]): string[] => {
   const tags = new Set<string>();
-  variables.forEach(variable => {
-    variable.tags?.forEach(tag => tags.add(tag));
-  });
+  for (const variable of variables) {
+    for (const tag of variable.tags ?? []) {
+      tags.add(tag);
+    }
+  }
   return Array.from(tags).sort();
 };
 

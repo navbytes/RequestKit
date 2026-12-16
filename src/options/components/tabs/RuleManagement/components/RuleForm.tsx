@@ -1,6 +1,6 @@
 import type { HeaderRule } from '@/shared/types/rules';
 
-import type { RuleFormData, NewHeaderEntry } from '../utils/ruleValidation';
+import type { NewHeaderEntry, RuleFormData } from '../utils/ruleValidation';
 
 import { HeadersSection } from './HeadersSection';
 import { URLPatternSection } from './URLPatternSection';

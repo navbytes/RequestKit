@@ -8,6 +8,7 @@
 
 // Get logger for this module
 import { loggers } from '@/shared/utils/debug';
+
 const logger = loggers.shared;
 
 export const TabsApi = {
@@ -71,7 +72,7 @@ export const TabsApi = {
   addUpdateListener(
     callback: (
       tabId: number,
-      changeInfo: chrome.tabs.TabChangeInfo,
+      changeInfo: chrome.tabs.OnUpdatedInfo,
       tab: chrome.tabs.Tab
     ) => void
   ): void {
@@ -82,7 +83,7 @@ export const TabsApi = {
    * Add tab activation listener
    */
   addActivationListener(
-    callback: (activeInfo: chrome.tabs.TabActiveInfo) => void
+    callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void
   ): void {
     chrome.tabs.onActivated.addListener(callback);
   },
@@ -94,7 +95,7 @@ export const TabsApi = {
     addListener(
       callback: (
         tabId: number,
-        changeInfo: chrome.tabs.TabChangeInfo,
+        changeInfo: chrome.tabs.OnUpdatedInfo,
         tab: chrome.tabs.Tab
       ) => void
     ): void {
@@ -107,7 +108,7 @@ export const TabsApi = {
    */
   onActivated: {
     addListener(
-      callback: (activeInfo: chrome.tabs.TabActiveInfo) => void
+      callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void
     ): void {
       chrome.tabs.onActivated.addListener(callback);
     },

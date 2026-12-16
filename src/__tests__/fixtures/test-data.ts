@@ -542,11 +542,13 @@ export const createTestData = {
     incognito: false,
     selected: true,
     discarded: false,
+    frozen: false,
     autoDiscardable: true,
     groupId: -1,
     url: 'https://example.com',
     title: 'Test Tab',
     status: 'complete',
+    lastAccessed: Date.now(),
     ...overrides,
   }),
 };

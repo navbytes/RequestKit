@@ -12,18 +12,12 @@ no_tty: false
 pre-commit:
   parallel: true
   commands:
-    # ESLint with caching for fast incremental checks
-    eslint:
-      glob: '*.{js,jsx,ts,tsx}'
-      run: npm run lint -- --cache --fix {staged_files}
+    # Biome lint + format check on staged files
+    biome:
+      glob: '*.{js,jsx,ts,tsx,json,css}'
+      run: npx biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
-      fail_text: 'ESLint found issues. Please fix them before committing.'
-
-    # Prettier formatting check
-    prettier:
-      glob: '*.{js,jsx,ts,tsx,json,md,yml,yaml}'
-      run: npm run format:check -- {staged_files}
-      fail_text: "Code formatting issues found. Run 'npm run format' to fix."
+      fail_text: "Biome found lint or formatting issues. Run 'npm run check:fix' to fix."
 
     # TypeScript type checking (incremental)
     typescript:

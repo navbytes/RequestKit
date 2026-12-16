@@ -5,83 +5,77 @@
  * organizing functionality into logical groups while maintaining backward compatibility.
  */
 
-// Storage utilities
 export {
-  getAllVariables,
-  initializeVariablesStorage,
-  clearAllVariables,
-} from './utils/storageUtils';
-
-// Global variable operations
-export {
-  getGlobalVariables,
-  saveGlobalVariable,
-  saveGlobalVariables,
-  deleteGlobalVariable,
-} from './operations/globalOperations';
-
-// Profile variable operations
-export {
-  getProfileVariables,
-  getAllProfileVariables,
-  saveProfileVariable,
-  saveProfileVariables,
-  deleteProfileVariable,
-  deleteAllProfileVariables,
-} from './operations/profileOperations';
-
-// Rule variable operations
-export {
-  getRuleVariables,
-  saveRuleVariable,
-  deleteRuleVariable,
-  deleteAllRuleVariables,
-} from './operations/ruleOperations';
-
-// Bulk operations
-export {
-  getVariable,
-  variableExists,
-  getVariablesByName,
-  getVariablesByTags,
-} from './operations/bulkOperations';
-
-// Query operations
-export * from './queries/variableQueries';
-export * from './queries/searchOperations';
-export { getStorageStatistics, getStorageSize } from './queries/storageStats';
-
+  getDefaultVariableDefinition,
+  getDefaultVariableNames,
+  getDefaultVariablesStatus,
+  installDefaultVariables,
+  isDefaultVariable,
+  removeDefaultVariables,
+  resetDefaultVariables,
+  updateDefaultVariables,
+} from './management/defaultVariables';
 // Management operations
 export * from './management/initialization';
-export {
-  trackVariableUsage,
-  getVariableUsageStats,
-  getAllVariableUsageStats,
-  getUsageTrends,
-  clearUsageHistory,
-  exportUsageData,
-} from './management/usageTracking';
-export {
-  installDefaultVariables,
-  resetDefaultVariables,
-  getDefaultVariableNames,
-  isDefaultVariable,
-  getDefaultVariableDefinition,
-  updateDefaultVariables,
-  removeDefaultVariables,
-  getDefaultVariablesStatus,
-} from './management/defaultVariables';
-
-// Validation utilities
-export * from './utils/validationHelpers';
-
-// Re-export types for convenience (avoiding conflicts with wildcard exports)
-export type { VariablesData } from './utils/storageUtils';
 export type {
   VariableUsageRecord,
   VariableUsageStats,
 } from './management/usageTracking';
+export {
+  clearUsageHistory,
+  exportUsageData,
+  getAllVariableUsageStats,
+  getUsageTrends,
+  getVariableUsageStats,
+  trackVariableUsage,
+} from './management/usageTracking';
+
+// Bulk operations
+export {
+  getVariable,
+  getVariablesByName,
+  getVariablesByTags,
+  variableExists,
+} from './operations/bulkOperations';
+// Global variable operations
+export {
+  deleteGlobalVariable,
+  getGlobalVariables,
+  saveGlobalVariable,
+  saveGlobalVariables,
+} from './operations/globalOperations';
+// Profile variable operations
+export {
+  deleteAllProfileVariables,
+  deleteProfileVariable,
+  getAllProfileVariables,
+  getProfileVariables,
+  saveProfileVariable,
+  saveProfileVariables,
+} from './operations/profileOperations';
+// Rule variable operations
+export {
+  deleteAllRuleVariables,
+  deleteRuleVariable,
+  getRuleVariables,
+  saveRuleVariable,
+} from './operations/ruleOperations';
+export * from './queries/searchOperations';
 export type { StorageStatistics } from './queries/storageStats';
+export { getStorageSize, getStorageStatistics } from './queries/storageStats';
+// Query operations
+export * from './queries/variableQueries';
+
+// Re-export types for convenience (avoiding conflicts with wildcard exports)
+export type { VariablesData } from './utils/storageUtils';
+// Storage utilities
+export {
+  clearAllVariables,
+  getAllVariables,
+  initializeVariablesStorage,
+} from './utils/storageUtils';
+// Validation utilities
+export * from './utils/validationHelpers';
 
 /**
  * Main Variable Storage API
@@ -101,10 +95,10 @@ import type {
   VariableUsageRecord,
   VariableUsageStats,
 } from './management/usageTracking';
-import { getStorageStatistics } from './queries/storageStats';
 import type { StorageStatistics } from './queries/storageStats';
-import { getAllVariables } from './utils/storageUtils';
+import { getStorageStatistics } from './queries/storageStats';
 import type { VariablesData } from './utils/storageUtils';
+import { getAllVariables } from './utils/storageUtils';
 
 // Use no-op logger to avoid circular dependencies and console warnings
 const logger = {
@@ -378,8 +372,9 @@ export async function performMaintenance(): Promise<{
 
       // Clean up old usage history (older than 90 days)
       try {
-        const { clearUsageHistory } =
-          await import('./management/usageTracking');
+        const { clearUsageHistory } = await import(
+          './management/usageTracking'
+        );
         await clearUsageHistory();
         logger.info('Cleaned up old usage history');
       } catch (usageError) {
@@ -427,8 +422,9 @@ export async function performMaintenance(): Promise<{
 
       // Save cleaned up data if any changes were made
       if (cleanupCount > 0) {
-        const { saveGlobalVariables } =
-          await import('./operations/globalOperations');
+        const { saveGlobalVariables } = await import(
+          './operations/globalOperations'
+        );
 
         // Save deduplicated global variables
         const cleanGlobalVariables = Object.values(deduplicatedGlobal);
@@ -490,8 +486,9 @@ export async function performMaintenance(): Promise<{
 
       // Optimize variable access patterns by creating usage-based indexes
       try {
-        const { getAllVariableUsageStats } =
-          await import('./management/usageTracking');
+        const { getAllVariableUsageStats } = await import(
+          './management/usageTracking'
+        );
         const usageStats = await getAllVariableUsageStats();
 
         // Sort variables by usage frequency for faster access

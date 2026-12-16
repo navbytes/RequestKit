@@ -3,21 +3,19 @@
  * Provides strongly-typed wrappers around Chrome i18n APIs following chrome-api pattern
  */
 
-import { type SupportedLocale } from '@/config';
+import type { SupportedLocale } from '@/config';
 
 import { LanguageDetector } from './language-detector';
 import { LocaleManager } from './locale-manager';
 import { MessageFormatter } from './message-formatter';
 
-// Re-export main API class (similar to ChromeApiUtils)
-export { LocaleManager };
-
 // Re-export utility classes
 export { LanguageDetector } from './language-detector';
 export { MessageFormatter } from './message-formatter';
-
 // Re-export all types
 export * from './types';
+// Re-export main API class (similar to ChromeApiUtils)
+export { LocaleManager };
 
 /**
  * Main i18n API class - follows ChromeApiUtils pattern
@@ -136,7 +134,7 @@ export class I18nUtils {
    * Clear localization cache
    */
   static clearCache(): void {
-    return LocaleManager.clearCache();
+    LocaleManager.clearCache();
   }
 
   /**

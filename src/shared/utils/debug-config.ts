@@ -4,9 +4,9 @@
  */
 
 import {
+  disableDebugLogging,
   enableDebugLogging,
   enableSpecificDebugLogging,
-  disableDebugLogging,
   loggers,
 } from './debug';
 

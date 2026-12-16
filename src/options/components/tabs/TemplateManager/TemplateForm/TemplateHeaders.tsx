@@ -1,9 +1,9 @@
 import { Icon } from '@/shared/components/Icon';
 import type { HeaderEntry } from '@/shared/types/rules';
 import {
+  createTypedSelectHandler,
   getInputValue,
   getSelectValue,
-  createTypedSelectHandler,
 } from '@/shared/utils/form-events';
 
 interface NewHeaderType {
